@@ -326,6 +326,29 @@ public final class Robot {
         return RobotNative.screens();
     }
 
+    // ── Global Hotkeys ─────────────────────────────────────────
+
+    /**
+     * Registers a system-wide global hotkey.
+     *
+     * <p>The hotkey fires even when the application window is <strong>not
+     * focused</strong>. The listener is invoked on a virtual thread.</p>
+     *
+     * <p>This is a convenience wrapper around
+     * {@link GlobalHotkey#register(KeyCode, HotkeyListener, Modifier...)}.</p>
+     *
+     * @param key       the primary key
+     * @param listener  the callback to invoke on hotkey press
+     * @param modifiers zero or more modifier keys
+     * @return a handle that unregisters the hotkey when {@link GlobalHotkey#close() closed}
+     * @throws NullPointerException if any argument is null
+     * @throws RuntimeException     if registration fails
+     * @see GlobalHotkey
+     */
+    public GlobalHotkey registerHotkey(KeyCode key, HotkeyListener listener, Modifier... modifiers) {
+        return GlobalHotkey.register(key, listener, modifiers);
+    }
+
     // ── Utility ─────────────────────────────────────────────────
 
     /**

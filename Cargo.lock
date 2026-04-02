@@ -2035,6 +2035,8 @@ name = "jux-c-abi"
 version = "0.1.0"
 dependencies = [
  "cbindgen",
+ "core-foundation",
+ "core-graphics",
  "dirs-next",
  "embed-resource",
  "enigo",
@@ -2054,6 +2056,7 @@ dependencies = [
  "windows 0.61.3",
  "windows-sys 0.59.0",
  "wry",
+ "x11-dl",
  "xcap",
 ]
 

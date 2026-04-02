@@ -122,6 +122,11 @@ pub type JuxAssetResolverFn =
 /// Accelerator action callback type.
 pub type JuxAcceleratorFn = unsafe extern "C" fn(ctx: *mut c_void);
 
+/// Global hotkey event callback type.
+/// - hotkey_id: the u32 ID returned by `jux_robot_hotkey_register`
+/// - ctx: opaque context pointer passed back to the caller
+pub type JuxHotkeyCallbackFn = unsafe extern "C" fn(hotkey_id: u32, ctx: *mut c_void);
+
 /// Menu event callback type.
 /// - event_type: 0 = click
 /// - item_id: the string ID of the menu item

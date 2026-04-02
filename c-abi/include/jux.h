@@ -119,6 +119,33 @@ typedef struct JuxMenuItemDef {
 typedef void (*JuxMenuEventFn)(uint32_t event_type, const char *item_id, bool checked, void *ctx);
 
 /**
+ * Global hotkey event callback type.
+ * - hotkey_id: the u32 ID returned by `jux_robot_hotkey_register`
+ * - ctx: opaque context pointer passed back to the caller
+ */
+typedef void (*JuxHotkeyCallbackFn)(uint32_t hotkey_id, void *ctx);
+
+typedef void *EventTargetRef;
+
+typedef void *EventHandlerRef;
+
+typedef void *EventRef;
+
+typedef int32_t (*EventHandlerUPP)(EventHandlerRef next, EventRef event, void *user_data);
+
+typedef struct EventTypeSpec {
+    uint32_t event_class;
+    uint32_t event_kind;
+} EventTypeSpec;
+
+typedef struct EventHotKeyID {
+    uint32_t signature;
+    uint32_t id;
+} EventHotKeyID;
+
+typedef void *EventHotKeyRef;
+
+/**
  * Tray icon click callback type.
  * - event_type: 0 = click, 1 = double click
  * - button: 0 = left, 1 = right, 2 = middle
@@ -489,6 +516,92 @@ struct JuxResult jux_notification_show(const char *app_name,
  * if `name` is null).
  */
  bool jux_plugin_is_registered(void *_app, const char *name);
+
+/**
+ * Sets the global hotkey callback function.
+ *
+ * Must be called before registering any hotkeys. Only one callback is
+ * supported process-wide — calling again replaces the previous one.
+ *
+ * # Parameters
+ * - `callback`: the function pointer matching `JuxHotkeyCallbackFn`
+ * - `ctx`: opaque context pointer forwarded to every callback invocation
+ *
+ * # Safety
+ * - `callback` must point to a valid, thread-safe function
+ * - `ctx` must remain valid for the lifetime of the hotkey subsystem
+ */
+ struct JuxResult jux_robot_hotkey_set_callback(JuxHotkeyCallbackFn callback, void *ctx);
+
+/**
+ * Registers a global hotkey.
+ *
+ * The hotkey fires system-wide, even when the application window is not focused.
+ * The assigned hotkey ID is written to `out_id` on success.
+ *
+ * # Parameters
+ * - `keycode`: Java `KeyCode.nativeCode()` value (1–123)
+ * - `modifiers`: bitmask (1=SHIFT, 2=CONTROL, 4=ALT, 8=META)
+ * - `out_id`: output pointer for the assigned hotkey ID (`u32`)
+ *
+ * # Errors
+ * Returns an error if the keycode is unknown, if the hotkey combination is
+ * already registered (by this process or another), or if the OS refuses the
+ * registration.
+ */
+ struct JuxResult jux_robot_hotkey_register(uint32_t keycode, uint32_t modifiers, uint32_t *out_id);
+
+/**
+ * Unregisters a previously registered global hotkey.
+ *
+ * # Parameters
+ * - `hotkey_id`: the ID returned by [`jux_robot_hotkey_register`]
+ *
+ * # Errors
+ * Returns an error if the ID is not found or the OS refuses the unregistration.
+ */
+ struct JuxResult jux_robot_hotkey_unregister(uint32_t hotkey_id);
+
+/**
+ * Unregisters all global hotkeys.
+ *
+ * This is a bulk cleanup operation — useful during application shutdown.
+ * After this call, no hotkey events will be dispatched.
+ *
+ * # Errors
+ * Returns an error if the mutex is poisoned or an unregistration fails.
+ */
+ struct JuxResult jux_robot_hotkey_unregister_all(void);
+
+extern EventTargetRef GetApplicationEventTarget(void);
+
+extern int32_t InstallEventHandler(EventTargetRef target,
+                                   EventHandlerUPP handler,
+                                   uint32_t num_types,
+                                   const struct EventTypeSpec *list,
+                                   void *user_data,
+                                   EventHandlerRef *out_ref);
+
+extern int32_t RegisterEventHotKey(uint32_t key_code,
+                                   uint32_t modifiers,
+                                   struct EventHotKeyID id,
+                                   EventTargetRef target,
+                                   uint32_t options,
+                                   EventHotKeyRef *out_ref);
+
+extern int32_t UnregisterEventHotKey(EventHotKeyRef ref_);
+
+extern int32_t GetEventParameter(EventRef event,
+                                 uint32_t name,
+                                 uint32_t desired_type,
+                                 uint32_t *actual_type,
+                                 uint32_t buf_size,
+                                 uint32_t *actual_size,
+                                 void *data);
+
+extern void RunApplicationEventLoop(void);
+
+extern void QuitApplicationEventLoop(void);
 
 /**
  * Presses a key down without releasing it.

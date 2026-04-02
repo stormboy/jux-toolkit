@@ -128,6 +128,30 @@
         </div>
     </div>
 
+    <!-- Global Hotkeys -->
+    <div class="jux-card">
+        <h2 class="text-lg font-semibold text-white mb-1">Global Hotkeys</h2>
+        <p class="text-sm text-gray-400 mb-4">Register system-wide hotkeys that fire even when this window is not focused. Works on Windows, macOS, and Linux (X11).</p>
+
+        <div class="flex flex-wrap gap-3 mb-4">
+            <button id="robot-hotkey-register" class="jux-btn jux-btn-accent">
+                <i class="fa-solid fa-bolt mr-1"></i> Register Alt+X
+            </button>
+            <button id="robot-hotkey-unregister" class="jux-btn" disabled>
+                <i class="fa-solid fa-xmark mr-1"></i> Unregister
+            </button>
+        </div>
+
+        <div class="bg-gray-900/60 border border-gray-800 rounded-lg p-3 mb-4">
+            <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Hotkey Status</div>
+            <div class="flex items-center gap-2">
+                <div id="robot-hotkey-indicator" class="w-2.5 h-2.5 rounded-full bg-gray-600"></div>
+                <span id="robot-hotkey-status" class="text-sm text-gray-400">Not registered</span>
+            </div>
+            <div id="robot-hotkey-count" class="text-xs text-gray-500 mt-1">Press count: 0</div>
+        </div>
+    </div>
+
     <!-- Log -->
     <div class="jux-card">
         <h2 class="text-lg font-semibold text-white mb-3">Activity Log</h2>

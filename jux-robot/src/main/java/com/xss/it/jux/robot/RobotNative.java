@@ -126,6 +126,12 @@ public final class RobotNative {
     private static MethodHandle h_save_jpeg;
     private static MethodHandle h_save_bmp;
 
+    // Hotkey
+    private static MethodHandle h_hotkey_set_callback;
+    private static MethodHandle h_hotkey_register;
+    private static MethodHandle h_hotkey_unregister;
+    private static MethodHandle h_hotkey_unregister_all;
+
     // Utility
     private static MethodHandle h_delay;
 
@@ -240,6 +246,21 @@ public final class RobotNative {
                         ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
                         ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
                         ValueLayout.ADDRESS));
+
+        // ── Hotkey ───────────────────────────────────────────────
+        h_hotkey_set_callback = downcall("jux_robot_hotkey_set_callback",
+                FunctionDescriptor.of(RESULT_LAYOUT,
+                        ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+
+        h_hotkey_register = downcall("jux_robot_hotkey_register",
+                FunctionDescriptor.of(RESULT_LAYOUT,
+                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
+
+        h_hotkey_unregister = downcall("jux_robot_hotkey_unregister",
+                FunctionDescriptor.of(RESULT_LAYOUT, ValueLayout.JAVA_INT));
+
+        h_hotkey_unregister_all = downcall("jux_robot_hotkey_unregister_all",
+                FunctionDescriptor.of(RESULT_LAYOUT));
 
         // ── Utility ─────────────────────────────────────────────
         h_delay = downcall("jux_robot_delay",
@@ -758,6 +779,70 @@ public final class RobotNative {
             checkResult(result, context);
         } catch (RuntimeException e) { throw e; }
         catch (Throwable t) { throw new RuntimeException(context + " failed", t); }
+    }
+
+    // ── Hotkey Operations ───────────────────────────────────────
+
+    /**
+     * Sets the global hotkey callback function pointer.
+     *
+     * <p>Must be called once before registering any hotkeys. The callback
+     * receives the hotkey ID on every hotkey event from the native listener
+     * thread.</p>
+     *
+     * @param callbackStub the upcall stub for the Java callback
+     */
+    public static void hotkeySetCallback(MemorySegment callbackStub) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment result = (MemorySegment) h_hotkey_set_callback.invokeExact(
+                    (SegmentAllocator) arena, callbackStub, MemorySegment.NULL);
+            checkResult(result, "jux_robot_hotkey_set_callback");
+        } catch (RuntimeException e) { throw e; }
+        catch (Throwable t) { throw new RuntimeException("hotkeySetCallback failed", t); }
+    }
+
+    /**
+     * Registers a global hotkey and returns its native ID.
+     *
+     * @param keycode   the Java {@code KeyCode.nativeCode()} value (1–123)
+     * @param modifiers bitmask (1=SHIFT, 2=CONTROL, 4=ALT, 8=META)
+     * @return the assigned hotkey ID
+     */
+    public static int hotkeyRegister(int keycode, int modifiers) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outId = arena.allocate(ValueLayout.JAVA_INT);
+            MemorySegment result = (MemorySegment) h_hotkey_register.invokeExact(
+                    (SegmentAllocator) arena, keycode, modifiers, outId);
+            checkResult(result, "jux_robot_hotkey_register");
+            return outId.get(ValueLayout.JAVA_INT, 0);
+        } catch (RuntimeException e) { throw e; }
+        catch (Throwable t) { throw new RuntimeException("hotkeyRegister failed", t); }
+    }
+
+    /**
+     * Unregisters a previously registered global hotkey.
+     *
+     * @param hotkeyId the ID returned by {@link #hotkeyRegister(int, int)}
+     */
+    public static void hotkeyUnregister(int hotkeyId) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment result = (MemorySegment) h_hotkey_unregister.invokeExact(
+                    (SegmentAllocator) arena, hotkeyId);
+            checkResult(result, "jux_robot_hotkey_unregister");
+        } catch (RuntimeException e) { throw e; }
+        catch (Throwable t) { throw new RuntimeException("hotkeyUnregister failed", t); }
+    }
+
+    /**
+     * Unregisters all global hotkeys and clears the callback.
+     */
+    public static void hotkeyUnregisterAll() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment result = (MemorySegment) h_hotkey_unregister_all.invokeExact(
+                    (SegmentAllocator) arena);
+            checkResult(result, "jux_robot_hotkey_unregister_all");
+        } catch (RuntimeException e) { throw e; }
+        catch (Throwable t) { throw new RuntimeException("hotkeyUnregisterAll failed", t); }
     }
 
     // ── Utility ─────────────────────────────────────────────────

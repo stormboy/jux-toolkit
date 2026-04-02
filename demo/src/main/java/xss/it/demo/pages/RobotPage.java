@@ -18,7 +18,10 @@ import xss.it.jux.dom.Element;
 import xss.it.jux.dom.component.JuxComponent;
 import xss.it.jux.dom.event.MouseEvent;
 import xss.it.jux.robot.Color;
+import xss.it.jux.robot.GlobalHotkey;
+import xss.it.jux.robot.HotkeyListener;
 import xss.it.jux.robot.KeyCode;
+import xss.it.jux.robot.Modifier;
 import xss.it.jux.robot.MouseButton;
 import xss.it.jux.robot.MouseCaptureBox;
 import xss.it.jux.robot.MousePosition;
@@ -74,6 +77,13 @@ public class RobotPage extends JuxComponent {
 
     /** The magnifier capture box. */
     private volatile MouseCaptureBox captureBox;
+
+    /** The currently registered global hotkey (null if none). */
+    private volatile GlobalHotkey activeHotkey;
+
+    /** Press counter for the global hotkey demo. */
+    private final java.util.concurrent.atomic.AtomicInteger hotkeyPressCount =
+            new java.util.concurrent.atomic.AtomicInteger(0);
 
     /** Counter for log entries. */
     private int logCounter = 0;
@@ -259,6 +269,46 @@ public class RobotPage extends JuxComponent {
                     robot().keyRelease(KeyCode.CONTROL_LEFT);
                     Platform.runLater(() -> appendLog(logArea, "Key: Ctrl+V"));
                 }));
+
+        // ── Global Hotkey Controls ───────────────────────────────
+        document.byId("robot-hotkey-register").addEventHandler(MouseEvent.CLICK, e -> {
+            if (activeHotkey != null) {
+                appendLog(logArea, "Hotkey already registered");
+                return;
+            }
+            try {
+                activeHotkey = GlobalHotkey.register(KeyCode.X, () -> {
+                    int count = hotkeyPressCount.incrementAndGet();
+                    Platform.runLater(() -> {
+                        document().ifPresent(doc -> {
+                            doc.byId("robot-hotkey-count").setInnerText("Press count: " + count);
+                            appendLog(logArea, "Global hotkey Alt+X pressed! (#" + count + ")");
+                        });
+                    });
+                }, Modifier.ALT);
+
+                document.byId("robot-hotkey-indicator").setStyle("background", "#4ade80");
+                document.byId("robot-hotkey-status").setInnerText("Alt+X registered (works globally!)");
+                document.byId("robot-hotkey-register").setAttribute("disabled", "true");
+                document.byId("robot-hotkey-unregister").removeAttribute("disabled");
+                appendLog(logArea, "Global hotkey Alt+X registered");
+            } catch (Exception ex) {
+                appendLog(logArea, "Hotkey register failed: " + ex.getMessage());
+            }
+        });
+
+        document.byId("robot-hotkey-unregister").addEventHandler(MouseEvent.CLICK, e -> {
+            if (activeHotkey == null) return;
+            activeHotkey.close();
+            activeHotkey = null;
+            hotkeyPressCount.set(0);
+            document.byId("robot-hotkey-indicator").setStyle("background", "#4b5563");
+            document.byId("robot-hotkey-status").setInnerText("Not registered");
+            document.byId("robot-hotkey-count").setInnerText("Press count: 0");
+            document.byId("robot-hotkey-register").removeAttribute("disabled");
+            document.byId("robot-hotkey-unregister").setAttribute("disabled", "true");
+            appendLog(logArea, "Global hotkey unregistered");
+        });
 
         appendLog(logArea, "Robot demo ready. Open the tool window for live tracking!");
     }

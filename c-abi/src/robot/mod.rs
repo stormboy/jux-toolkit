@@ -20,6 +20,7 @@
 //! `Mutex<Option<Enigo>>` is lazily initialized on first use, and every FFI call
 //! acquires the lock for the duration of the operation.
 
+pub mod hotkey;
 pub mod keyboard;
 pub mod mouse;
 pub mod screen;

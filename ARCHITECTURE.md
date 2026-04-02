@@ -2514,7 +2514,7 @@ new Window() → initWebView() → loadHtml/loadUrl() → show() [blocks]
 
 ## 9.8 jux-robot — Desktop Automation
 
-The `jux-robot` module provides programmatic desktop automation — mouse control, keyboard simulation, screen capture, pixel color sampling, and display enumeration — via Rust FFI. **No AWT or Swing classes are used.**
+The `jux-robot` module provides programmatic desktop automation — mouse control, keyboard simulation, screen capture, pixel color sampling, display enumeration, and **system-wide global hotkeys** — via Rust FFI. **No AWT or Swing classes are used.**
 
 ### Public API (`xss.it.jux.robot`)
 
@@ -2530,6 +2530,9 @@ The `jux-robot` module provides programmatic desktop automation — mouse contro
 | `MouseCaptureBox` | final class | Live magnifier — continuously captures a region centered on the cursor at configurable FPS |
 | `MouseCaptureBox.Frame` | record | Single magnifier frame: capture, cursor position, center color; `toBase64Png()`, `saveAsPng/Jpeg/Bmp` |
 | `MouseCaptureBox.Builder` | class | Builder for `MouseCaptureBox`: `captureSize()`, `frameRate()` |
+| `GlobalHotkey` | final class | System-wide hotkey registration (`AutoCloseable`); static `register()`, `shutdownAll()` |
+| `HotkeyListener` | interface | `@FunctionalInterface` callback for hotkey events; invoked on a virtual thread |
+| `Modifier` | enum | `SHIFT(1)`, `CONTROL(2)`, `ALT(4)`, `META(8)` with `toBitmask()` |
 
 ### Private Implementation (`com.xss.it.jux.robot`)
 
@@ -2539,7 +2542,7 @@ The `jux-robot` module provides programmatic desktop automation — mouse contro
 
 ### Native FFI Contract (`c-abi/src/robot/`)
 
-**Rust crates used:** `enigo` (mouse/keyboard simulation), `xcap` (screen capture & monitor enumeration), `image` (PNG/JPEG/BMP encoding).
+**Rust crates used:** `enigo` (mouse/keyboard simulation), `xcap` (screen capture & monitor enumeration), `image` (PNG/JPEG/BMP encoding). Global hotkeys use platform-native APIs directly: `windows-sys` on Windows, Carbon FFI on macOS, `x11-dl` on Linux.
 
 | Function | Module | Description |
 |---|---|---|
@@ -2561,6 +2564,10 @@ The `jux-robot` module provides programmatic desktop automation — mouse contro
 | `jux_robot_encode_png` | screen | Encode RGBA data to PNG in memory (no file I/O) |
 | `jux_robot_save_png/jpeg/bmp` | screen | Save RGBA data to image file |
 | `jux_robot_delay` | screen | Sleep for N milliseconds |
+| `jux_robot_hotkey_set_callback` | hotkey | Set the global hotkey event callback (upcall from Rust → Java) |
+| `jux_robot_hotkey_register` | hotkey | Register a global hotkey (keycode + modifier bitmask → hotkey ID) |
+| `jux_robot_hotkey_unregister` | hotkey | Unregister a global hotkey by ID |
+| `jux_robot_hotkey_unregister_all` | hotkey | Unregister all hotkeys and clear the callback |
 
 ### Memory Model
 
@@ -2570,9 +2577,25 @@ Screen capture data is **value-copied** to a Java `byte[]` immediately, and the 
 
 `MouseCaptureBox` provides a high-level API for continuous screen capture centered on the cursor. Built on top of `Robot.captureRegion()` and `ScreenCapture.toPngBytes()`, it runs a capture loop on a virtual thread and delivers `Frame` records to a callback. Frames can be exported as base64 PNG (`toBase64Png()`) for high-quality display in webviews, or saved directly to files.
 
+### Global Hotkeys
+
+`GlobalHotkey` provides system-wide hotkey support — hotkeys fire even when the application window is **not focused**. The implementation spans four layers:
+
+1. **Rust** (`c-abi/src/robot/hotkey.rs`): Platform-native hotkey registration on a dedicated background thread (`jux-hotkey-thread`) with its own event loop. Commands (register/unregister) are dispatched via `mpsc` channels.
+2. **Panama FFI** (`RobotNative`): Downcall handles for `jux_robot_hotkey_*` functions. An upcall stub is created via `Linker.nativeLinker().upcallStub()` in `Arena.global()`.
+3. **Java dispatch** (`GlobalHotkey.nativeCallback`): A static `ConcurrentHashMap<Integer, HotkeyListener>` maps native hotkey IDs to listeners. Each event is dispatched on a new virtual thread via `Thread.startVirtualThread()`.
+4. **Public API**: `GlobalHotkey.register(KeyCode, HotkeyListener, Modifier...)` returns an `AutoCloseable` handle. `GlobalHotkey.shutdownAll()` cleans up on exit.
+
+**Platform support:**
+- **Windows:** `RegisterHotKey` / `UnregisterHotKey` via `windows-sys`, with a dedicated `GetMessageW` message loop thread
+- **macOS:** Carbon `RegisterEventHotKey` / `UnregisterEventHotKey` with `RunApplicationEventLoop` on a dedicated thread
+- **Linux:** X11 `XGrabKey` / `XUngrabKey` via `x11-dl` with `select()`-based event polling — **Wayland is not supported** (no global hotkey protocol)
+
+**Modifier bitmask:** `SHIFT=1`, `CONTROL=2`, `ALT=4`, `META=8` — matches `Modifier.nativeBit()` and the Rust `map_modifiers()` function.
+
 ### Threading
 
-Robot methods may be called from any thread. The Rust side uses a global `Mutex<Enigo>` to serialize access to the underlying input simulation library. `MouseCaptureBox` runs its capture loop on a dedicated virtual thread; the callback is invoked on that thread.
+Robot methods may be called from any thread. The Rust side uses a global `Mutex<Enigo>` to serialize access to the underlying input simulation library. `MouseCaptureBox` runs its capture loop on a dedicated virtual thread; the callback is invoked on that thread. Global hotkey callbacks arrive from the Rust `jux-hotkey-listener` thread and are dispatched to Java virtual threads.
 
 ### Coordinate Systems
 
@@ -2609,6 +2632,7 @@ c-abi/
 │   ├── strings.rs                    jux_free_string
 │   └── robot/                        Desktop automation module
 │       ├── mod.rs                    Module root, global Enigo mutex
+│       ├── hotkey.rs                 jux_robot_hotkey_* (global hotkey register/unregister/callback)
 │       ├── mouse.rs                  jux_robot_mouse_* (move, click, drag, scroll, position)
 │       ├── keyboard.rs               jux_robot_key_* · jux_robot_type_text
 │       └── screen.rs                 jux_robot_capture_* · jux_robot_pixel_color · jux_robot_save_*
