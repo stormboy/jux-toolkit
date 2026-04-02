@@ -58,6 +58,13 @@
 </p>
 <p align="center"><em>Multi-window — independent secondary windows, each with its own webview, IPC, and event loop.</em></p>
 
+<br/>
+
+<p align="center">
+  <img src="Screenshots/robot.png" alt="Jux Toolkit — Robot Desktop Automation" width="100%" />
+</p>
+<p align="center"><em>Robot — desktop automation with live magnifier, screen capture, pixel color, mouse/keyboard control. All via Rust FFI, no AWT/Swing.</em></p>
+
 ---
 
 ## The Entire Web Ecosystem at Your Fingertips
@@ -159,12 +166,12 @@ public class HelloApp extends Application<Window> {
                          |
            +-------------+-------------+
            |             |             |
-        jux-ui        jux-dom       jux-net
-      (Window,      (Document,    (Request/
-     Application,    Element,     Response
-       IPC)          Events)    Interception)
-           |             |             |
-           +------+------+------+------+
+        jux-ui        jux-dom       jux-net      jux-robot
+      (Window,      (Document,    (Request/     (Mouse,
+     Application,    Element,     Response     Keyboard,
+       IPC)          Events)    Interception)  Screen Capture)
+           |             |             |             |
+           +------+------+------+------+------+------+
                   |             |
                jux-core      jux-base
              (Platform,    (Properties,
@@ -175,9 +182,9 @@ public class HelloApp extends Application<Window> {
                   |
          C ABI (Rust cdylib)
                   |
-         wry + tao + WebView2/WebKit
+    wry + tao + enigo + xcap + WebView2/WebKit
                   |
-              OS Webview
+           OS APIs / Webview
 ```
 
 ---
@@ -426,6 +433,51 @@ window.getNetworkInterceptorChain().addResponseInterceptor(response -> {
 
 ---
 
+### `jux-robot` — Desktop Automation
+
+Programmatic mouse, keyboard, and screen control — all via Rust FFI. No `java.awt.Robot`, no AWT/Swing dependency.
+
+```java
+Robot robot = Robot.create();
+
+// Mouse
+robot.mouseMove(500, 300);
+robot.mouseClick(MouseButton.LEFT);
+robot.mouseMoveSmoothly(800, 600, Duration.ofMillis(500));
+robot.mouseScroll(0, -3);
+robot.mouseDrag(100, 100, 400, 400, MouseButton.LEFT);
+MousePosition pos = robot.mousePosition();  // global desktop coordinates
+
+// Keyboard
+robot.typeText("Hello, World!");
+robot.keyPress(KeyCode.CONTROL_LEFT);
+robot.keyType(KeyCode.C);
+robot.keyRelease(KeyCode.CONTROL_LEFT);
+
+// Screen capture
+ScreenCapture capture = robot.captureScreen();         // full primary monitor
+ScreenCapture region = robot.captureRegion(x, y, w, h); // any region, any monitor
+Color pixel = robot.pixelColor(500, 300);               // works across all monitors
+capture.saveAsPng(Path.of("screenshot.png"));
+byte[] pngBytes = capture.toPngBytes();                 // in-memory PNG encoding
+
+// Monitor enumeration
+List<ScreenInfo> monitors = robot.screens();
+
+// Live magnifier — continuously captures area around cursor
+MouseCaptureBox box = MouseCaptureBox.builder()
+    .captureSize(80, 80)
+    .frameRate(20)
+    .build();
+box.start(robot, (frame, error) -> {
+    String png = frame.toBase64Png();   // high-quality PNG for display
+    Color center = frame.centerColor(); // pixel under cursor
+});
+box.stop();
+```
+
+---
+
 ### `jux-ui` — Application Framework
 
 The top-level module. Contains `Application`, `Window`, `Dialog`, and all native FFI access. This is the only module that calls native code directly. `Window` and `Dialog` both extend an internal `BaseWindow` class that provides core infrastructure (handles, properties, webview, IPC, events).
@@ -601,9 +653,13 @@ demo (examples)
   +-- jux-dom (api)
   +-- jux-net (api)
 
-jux-ui                     <-- ONLY module with native FFI access
+jux-ui                     <-- main module with native FFI access
   +-- jux-dom (api)
   +-- jux-net (api)
+  +-- jux-core (api)
+  +-- jux-base (transitive via jux-core)
+
+jux-robot                  <-- standalone desktop automation, native FFI
   +-- jux-core (api)
   +-- jux-base (transitive via jux-core)
 
@@ -632,6 +688,8 @@ Jux uses a Rust C ABI crate (`c-abi/`) compiled as a `cdylib`. The Java side cal
 | [muda](https://github.com/nicely-hnit/nicely/tree/dev/nicely-engine/nicely-engine-modules/nicely-module-muda) | 0.17 | Application & context menus |
 | [tray-icon](https://crates.io/crates/tray-icon) | 0.21 | System tray icons |
 | [rfd](https://crates.io/crates/rfd) | 0.15 | Native file dialogs |
+| [enigo](https://crates.io/crates/enigo) | 0.3 | Cross-platform mouse/keyboard simulation (jux-robot) |
+| [xcap](https://crates.io/crates/xcap) | 0.0.14 | Cross-platform screen capture & monitor enumeration (jux-robot) |
 | [cbindgen](https://crates.io/crates/cbindgen) | 0.27 | Auto-generates `jux.h` from Rust |
 
 The generated C header (`c-abi/include/jux.h`) is consumed by `jextract` to produce the Panama bindings in `com.xss.it.jux.ui.ffi.JuxLib`.
@@ -646,6 +704,7 @@ jux-toolkit/
 +-- jux-core/              Platform detection, native lib loading, shared types
 +-- jux-dom/               DOM API, Element hierarchy, events, components
 +-- jux-net/               Network request/response interception
++-- jux-robot/             Desktop automation (mouse, keyboard, screen capture)
 +-- jux-ui/                Application, Window, Dialog, IPC, native FFI bridge
 +-- c-abi/                 Rust C ABI crate (wry + tao)
 |   +-- src/               Rust source (app.rs, window.rs, webview.rs, ...)
