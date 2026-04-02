@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html, body { height:100%; }
+        body {
+            font-family:'Segoe UI',system-ui,sans-serif;
+            background:#0f172a; color:#e2e8f0;
+            padding:clamp(12px, 3vw, 24px);
+            display:flex; flex-direction:column;
+            min-height:100vh;
+        }
+        h1 {
+            font-size:clamp(15px, 2.5vw, 18px); font-weight:700; color:#fff;
+            margin-bottom:8px; display:flex; align-items:center; gap:8px;
+            flex-shrink:0;
+        }
+        h1 .icon { color:#34d399; }
+        .header { flex-shrink:0; text-align:center; margin-bottom:10px; }
+        #clock {
+            font-size:clamp(22px, 5vw, 36px); font-weight:700; color:#a78bfa;
+            font-family:'Cascadia Code','Fira Code',monospace; letter-spacing:2px;
+        }
+        #uptime { color:#64748b; font-size:11px; }
+        .grid {
+            display:grid;
+            grid-template-columns:repeat(2, 1fr);
+            gap:10px;
+            flex:1 1 auto;
+        }
+        .card {
+            background:#1e293b; border:1px solid #334155;
+            border-radius:10px; padding:clamp(10px, 2vw, 14px);
+            display:flex; flex-direction:column; justify-content:center;
+            min-height:0;
+        }
+        .card .label {
+            font-size:10px; color:#94a3b8; text-transform:uppercase;
+            letter-spacing:0.5px; margin-bottom:2px;
+        }
+        .card .value {
+            font-size:clamp(12px, 1.6vw, 15px); font-weight:600; color:#fff;
+            font-family:'Cascadia Code','Fira Code',monospace;
+            word-break:break-all;
+        }
+        .accent { color:#a78bfa !important; }
+        .green  { color:#34d399 !important; }
+        .amber  { color:#fbbf24 !important; }
+        .cyan   { color:#22d3ee !important; }
+        .rose   { color:#fb7185 !important; }
+        .sky    { color:#38bdf8 !important; }
+        .bar {
+            height:5px; background:#334155; border-radius:3px;
+            margin-top:5px; overflow:hidden;
+        }
+        .bar .fill {
+            height:100%; border-radius:3px;
+            transition:width 0.4s ease;
+        }
+        .wide { grid-column: 1 / -1; }
+        .small-value { font-size:clamp(10px, 1.2vw, 12px) !important; color:#94a3b8 !important; }
+
+        /* Adapt grid to wider screens */
+        @media (min-width: 700px) {
+            .grid { grid-template-columns: repeat(3, 1fr); }
+            .wide { grid-column: 1 / -1; }
+        }
+        @media (min-width: 1100px) {
+            .grid { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <h1><span class="icon">&#9881;</span> System Info</h1>
+    <div class="header">
+        <div id="clock">--:--:--</div>
+        <div id="uptime">Window uptime: 0s</div>
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="label">Java Version</div>
+            <div class="value accent" id="si-java">--</div>
+        </div>
+        <div class="card">
+            <div class="label">JVM Vendor</div>
+            <div class="value sky" id="si-vendor">--</div>
+        </div>
+        <div class="card">
+            <div class="label">OS</div>
+            <div class="value green" id="si-os">--</div>
+        </div>
+        <div class="card">
+            <div class="label">Architecture</div>
+            <div class="value amber" id="si-arch">--</div>
+        </div>
+        <div class="card">
+            <div class="label">Processors</div>
+            <div class="value cyan" id="si-cpus">--</div>
+        </div>
+        <div class="card">
+            <div class="label">Hostname</div>
+            <div class="value rose" id="si-host">--</div>
+        </div>
+        <div class="card">
+            <div class="label">Process ID</div>
+            <div class="value accent" id="si-pid">--</div>
+        </div>
+        <div class="card">
+            <div class="label">JVM Uptime</div>
+            <div class="value green" id="si-jvm-uptime">--</div>
+        </div>
+        <div class="card wide">
+            <div class="label">JVM Heap Memory</div>
+            <div class="value" id="si-heap">--</div>
+            <div class="bar"><div class="fill" id="si-heap-bar" style="width:0%;background:linear-gradient(90deg,#34d399,#a78bfa);"></div></div>
+        </div>
+        <div class="card wide">
+            <div class="label">System Physical Memory</div>
+            <div class="value" id="si-phys">--</div>
+            <div class="bar"><div class="fill" id="si-phys-bar" style="width:0%;background:linear-gradient(90deg,#38bdf8,#fb7185);"></div></div>
+        </div>
+        <div class="card wide">
+            <div class="label">Disk (System Root)</div>
+            <div class="value" id="si-disk">--</div>
+            <div class="bar"><div class="fill" id="si-disk-bar" style="width:0%;background:linear-gradient(90deg,#fbbf24,#f97316);"></div></div>
+        </div>
+        <div class="card wide">
+            <div class="label">User Directory</div>
+            <div class="value small-value" id="si-dir">--</div>
+        </div>
+    </div>
+    <script>
+        var start = Date.now();
+        function pad(n) { return n < 10 ? '0' + n : n; }
+        setInterval(function() {
+            var now = new Date();
+            document.getElementById('clock').textContent =
+                pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+            var elapsed = Math.floor((Date.now() - start) / 1000);
+            var m = Math.floor(elapsed / 60), s = elapsed % 60;
+            document.getElementById('uptime').textContent =
+                'Window uptime: ' + (m > 0 ? m + 'm ' : '') + s + 's';
+        }, 1000);
+
+        function setText(id, val) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = (val != null && val !== '') ? val : '--';
+        }
+        function setBar(id, pct) {
+            var el = document.getElementById(id);
+            if (el) el.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+        }
+        function populate(info) {
+            if (!info) return;
+            setText('si-java', info.javaVersion);
+            setText('si-vendor', info.jvmVendor);
+            setText('si-os', (info.osName || '') + ' ' + (info.osVersion || ''));
+            setText('si-arch', info.arch);
+            setText('si-cpus', info.cpus + ' cores');
+            setText('si-host', info.hostname);
+            setText('si-heap', info.heapUsedMb + ' MB / ' + info.heapTotalMb + ' MB');
+            setBar('si-heap-bar', info.heapPct);
+            setText('si-phys', info.physUsedMb + ' MB / ' + info.physTotalMb + ' MB');
+            setBar('si-phys-bar', info.physPct);
+            setText('si-pid', '' + info.pid);
+            setText('si-jvm-uptime', info.jvmUptime);
+            setText('si-disk', info.diskUsed + ' / ' + info.diskTotal + ' (' + info.diskFree + ' free)');
+            setBar('si-disk-bar', info.diskPct);
+            setText('si-dir', info.userDir);
+        }
+
+        /* Request system info from Java via IPC.
+           The bridge's __jux_resolve already JSON.parse()s the response,
+           so the Promise resolves with a JS object directly. */
+        function requestInfo() {
+            if (window.__jux && window.__jux.invoke) {
+                window.__jux.invoke('get-system-info', {}).then(function(data) {
+                    populate(data);
+                }).catch(function() {
+                    setTimeout(requestInfo, 200);
+                });
+            } else {
+                setTimeout(requestInfo, 100);
+            }
+        }
+        requestInfo();
+    </script>
+</body>
+</html>

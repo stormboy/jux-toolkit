@@ -1,0 +1,216 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Observable Properties</h1>
+            <p class="text-gray-500 mt-1">JavaFX-style typed properties with ChangeListener and InvalidationListener</p>
+        </div>
+        <span class="tag badge-base">jux-base</span>
+    </div>
+
+    <!-- Code Example -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Usage Pattern</h2>
+        <pre class="code-block"><span class="cmt">// Create a property with an initial value</span>
+<span class="type">SimpleStringProperty</span> name = <span class="kw">new</span> <span class="type">SimpleStringProperty</span>(<span class="str">"World"</span>);
+
+<span class="cmt">// Listen for changes with (observable, oldValue, newValue)</span>
+name.<span class="fn">addListener</span>((obs, oldVal, newVal) -> {
+    System.out.<span class="fn">println</span>(<span class="str">"Changed: "</span> + oldVal + <span class="str">" -&gt; "</span> + newVal);
+});
+
+name.<span class="fn">setValue</span>(<span class="str">"Jux"</span>); <span class="cmt">// fires: Changed: World -&gt; Jux</span></pre>
+    </div>
+
+    <!-- StringProperty -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">StringProperty</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">SimpleStringProperty</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Type a new value</label>
+                <input id="prop-string-input" type="text" value="Hello, Jux!" class="jux-input" placeholder="Enter a string..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Current value</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="prop-string-value" class="text-emerald-400">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IntegerProperty -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">IntegerProperty</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">SimpleIntegerProperty</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Type an integer</label>
+                <input id="prop-int-input" type="number" value="42" class="jux-input" placeholder="Enter an integer..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Current value</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="prop-int-value" class="text-cyan-400">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DoubleProperty -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">DoubleProperty</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">SimpleDoubleProperty</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Type a decimal</label>
+                <input id="prop-double-input" type="number" step="0.01" value="3.14159" class="jux-input" placeholder="Enter a double..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Current value</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="prop-double-value" class="text-amber-400">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BooleanProperty -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">BooleanProperty</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">SimpleBooleanProperty</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <button id="prop-bool-toggle" class="jux-btn jux-btn-accent">Toggle Value</button>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500">Current:</span>
+                <span id="prop-bool-value" class="text-sm font-mono font-semibold text-red-400">--</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- LongProperty -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">LongProperty</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">SimpleLongProperty</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Type a long value</label>
+                <input id="prop-long-input" type="number" value="9876543210" class="jux-input" placeholder="Enter a long..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Current value</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="prop-long-value" class="text-pink-400">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FloatProperty -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">FloatProperty</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">SimpleFloatProperty</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Type a float</label>
+                <input id="prop-float-input" type="number" step="0.01" value="2.718" class="jux-input" placeholder="Enter a float..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Current value</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="prop-float-value" class="text-orange-400">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ObjectProperty -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">ObjectProperty&lt;T&gt;</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">SimpleObjectProperty&lt;String&gt;</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Type any object value</label>
+                <input id="prop-obj-input" type="text" value="Jux Toolkit" class="jux-input" placeholder="Enter a value..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Current value</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="prop-obj-value" class="text-teal-400">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ReadOnlyStringWrapper -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">ReadOnlyStringWrapper</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">Read-Only View</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">The wrapper can be updated internally, but the exposed <code class="text-violet-400">ReadOnlyStringProperty</code> cannot be set from outside.</p>
+        <div class="flex items-center gap-4">
+            <button id="prop-readonly-btn" class="jux-btn jux-btn-accent">Update Internally</button>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500">Value:</span>
+                <span id="prop-readonly-value" class="text-sm font-mono text-yellow-400">--</span>
+            </div>
+        </div>
+        <pre class="code-block mt-4"><span class="type">ReadOnlyStringWrapper</span> wrapper = <span class="kw">new</span> <span class="type">ReadOnlyStringWrapper</span>(<span class="str">"initial"</span>);
+<span class="type">ReadOnlyStringProperty</span> readOnly = wrapper.<span class="fn">getReadOnlyProperty</span>();
+
+<span class="cmt">// External code can only read and listen</span>
+readOnly.<span class="fn">addListener</span>((obs, old, val) -> { ... });
+
+<span class="cmt">// Only the owner can update via the wrapper</span>
+wrapper.<span class="fn">setValue</span>(<span class="str">"updated"</span>); <span class="cmt">// fires listener on readOnly</span></pre>
+    </div>
+
+    <!-- InvalidationListener -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">InvalidationListener</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">Lightweight Notification</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Fires when the value becomes invalid, without passing old/new values. Useful for lazy evaluation.</p>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Type to invalidate</label>
+                <input id="prop-invalidation-input" type="text" value="Watch me" class="jux-input" placeholder="Type anything..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Current value (after invalidation)</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="prop-invalidation-value" class="text-violet-400">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Change Log</h2>
+            <button id="prop-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <p class="text-xs text-gray-500 mb-2">All property changes are logged here in real time.</p>
+        <div id="prop-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Waiting for changes...</span></div>
+        </div>
+    </div>
+</div>

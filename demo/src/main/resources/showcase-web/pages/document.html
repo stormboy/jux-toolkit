@@ -1,0 +1,118 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Document API</h1>
+            <span class="tag badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500 mt-1">Root document proxy — selection, script execution, title management</p>
+    </div>
+
+    <!-- Test Elements (hidden targets for selection demos) -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Test Elements</h2>
+        <p class="text-sm text-gray-500 mb-3">These elements are queried by the selection demos below.</p>
+        <div class="flex gap-2">
+            <span id="doc-test-target" class="doc-test-item px-3 py-1 rounded bg-violet-500/10 border border-violet-500/30 text-violet-400 text-xs">Alpha</span>
+            <span class="doc-test-item px-3 py-1 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs">Beta</span>
+            <span class="doc-test-item px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">Gamma</span>
+            <span class="doc-test-item px-3 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs">Delta</span>
+        </div>
+    </div>
+
+    <!-- Selection Methods -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Element Selection</h2>
+        <div class="space-y-3">
+            <div class="flex items-center gap-3">
+                <button id="btn-select" class="jux-btn jux-btn-sm">select(".doc-test-item")</button>
+                <span class="text-gray-500 text-xs">Selects all matching elements (like querySelectorAll)</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="btn-byid" class="jux-btn jux-btn-sm">byId("doc-test-target")</button>
+                <span class="text-gray-500 text-xs">Selects a single element by ID</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="btn-queryselector" class="jux-btn jux-btn-sm">querySelector(".doc-test-item")</button>
+                <span class="text-gray-500 text-xs">Selects the first matching element</span>
+            </div>
+        </div>
+
+        <pre class="code-block mt-4"><span class="cmt">// Selection — mirrors browser document API</span>
+<span class="type">Element</span> all = document.<span class="fn">select</span>(<span class="str">".items"</span>);          <span class="cmt">// querySelectorAll</span>
+<span class="type">Element</span> one = document.<span class="fn">byId</span>(<span class="str">"my-element"</span>);        <span class="cmt">// getElementById</span>
+<span class="type">Element</span> first = document.<span class="fn">querySelector</span>(<span class="str">".item"</span>); <span class="cmt">// querySelector</span></pre>
+    </div>
+
+    <!-- Script Execution -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Script Execution</h2>
+
+        <div class="space-y-4">
+            <!-- executeScript -->
+            <div>
+                <h3 class="text-sm font-semibold text-gray-300 mb-2">executeScript() — fire-and-forget</h3>
+                <div class="flex gap-2">
+                    <input id="exec-input" type="text" class="jux-input flex-1" value="console.log('Hello from executeScript!')" placeholder="JavaScript to execute...">
+                    <button id="btn-execute" class="jux-btn jux-btn-accent">Execute</button>
+                </div>
+            </div>
+
+            <!-- evaluateScript -->
+            <div>
+                <h3 class="text-sm font-semibold text-gray-300 mb-2">evaluateScript() — with return value</h3>
+                <div class="flex gap-2 mb-2">
+                    <input id="eval-input" type="text" class="jux-input flex-1" value="2 + 2" placeholder="JavaScript expression...">
+                    <button id="btn-evaluate-sync" class="jux-btn jux-btn-accent">Sync</button>
+                    <button id="btn-evaluate-async" class="jux-btn">Async (callback)</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-gray-500 text-xs">Result:</span>
+                    <span id="eval-result" class="text-emerald-400 font-mono text-sm">--</span>
+                </div>
+            </div>
+        </div>
+
+        <pre class="code-block mt-4"><span class="cmt">// Fire-and-forget</span>
+document.<span class="fn">executeScript</span>(<span class="str">"console.log('hello')"</span>);
+
+<span class="cmt">// Synchronous — blocks current virtual thread</span>
+<span class="type">String</span> result = document.<span class="fn">evaluateScript</span>(<span class="str">"2 + 2"</span>);
+
+<span class="cmt">// Async — callback on virtual thread</span>
+document.<span class="fn">evaluateScript</span>(<span class="str">"document.title"</span>, title -&gt; {
+    <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"Title: "</span> + title);
+});</pre>
+    </div>
+
+    <!-- Title Management -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Title Management</h2>
+        <div class="space-y-3">
+            <div class="flex items-center gap-2">
+                <span class="text-gray-500 text-sm">Current title:</span>
+                <span id="title-display" class="text-white font-mono text-sm">--</span>
+            </div>
+            <div class="flex gap-2">
+                <input id="title-input" type="text" class="jux-input flex-1" value="Custom Title" placeholder="New title...">
+                <button id="btn-set-title" class="jux-btn jux-btn-accent">setTitle()</button>
+                <button id="btn-get-title" class="jux-btn">getTitle()</button>
+                <button id="btn-reset-title" class="jux-btn jux-btn-sm">Reset</button>
+            </div>
+        </div>
+
+        <pre class="code-block mt-4"><span class="type">String</span> title = document.<span class="fn">getTitle</span>();
+document.<span class="fn">setTitle</span>(<span class="str">"My Custom Title"</span>);</pre>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Output Log</h2>
+            <button id="btn-clear-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="doc-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> Document API page mounted</div>
+        </div>
+    </div>
+</div>

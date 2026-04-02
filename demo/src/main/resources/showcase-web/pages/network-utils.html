@@ -1,0 +1,316 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Network Utilities</h1>
+            <span class="tag badge-net">jux-net</span>
+        </div>
+        <p class="text-gray-500 mt-1">Pre-built interceptor builders: CacheControl, ContentFilter, CorsPolicy, DomainFilter, HeaderInjector, NetworkLogger, and UrlRewriter</p>
+    </div>
+
+    <!-- 1. CacheControl -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-3">
+            <h2 class="text-lg font-semibold text-white">CacheControl</h2>
+            <span class="text-gray-600 text-xs font-mono">ResponseInterceptor</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-3">Sets HTTP cache control headers on responses. Provides convenience presets for common caching strategies.</p>
+        <pre class="code-block"><span class="cmt">// Disable caching entirely</span>
+chain.<span class="fn">addResponseInterceptor</span>(<span class="str">"no-cache"</span>,
+    <span class="type">CacheControl</span>.<span class="fn">noCache</span>().<span class="fn">build</span>()
+);
+<span class="cmt">// Output: Cache-Control: no-cache, no-store, must-revalidate</span>
+<span class="cmt">//         Pragma: no-cache</span>
+<span class="cmt">//         Expires: 0</span>
+
+<span class="cmt">// Cache for one hour</span>
+chain.<span class="fn">addResponseInterceptor</span>(<span class="str">"cache-1h"</span>,
+    <span class="type">CacheControl</span>.<span class="fn">maxAge</span>(<span class="type">Duration</span>.<span class="fn">ofHours</span>(1)).<span class="fn">build</span>()
+);
+<span class="cmt">// Output: Cache-Control: max-age=3600</span>
+
+<span class="cmt">// Custom policy</span>
+chain.<span class="fn">addResponseInterceptor</span>(<span class="str">"cache-policy"</span>,
+    <span class="type">CacheControl</span>.<span class="fn">builder</span>()
+        .<span class="fn">maxAge</span>(1800)
+        .<span class="fn">isPublic</span>(<span class="kw">true</span>)
+        .<span class="fn">mustRevalidate</span>(<span class="kw">true</span>)
+        .<span class="fn">build</span>()
+);
+<span class="cmt">// Output: Cache-Control: public, must-revalidate, max-age=1800</span></pre>
+        <table class="jux-table mt-3">
+            <thead><tr><th>Method</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td class="font-mono text-pink-400 text-xs">noCache()</td><td class="text-gray-400 text-xs">Preconfigured: no-cache + no-store + must-revalidate</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">maxAge(Duration)</td><td class="text-gray-400 text-xs">Preconfigured: max-age with given duration</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">builder()</td><td class="text-gray-400 text-xs">Empty builder for custom policies</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.isPublic(boolean)</td><td class="text-gray-400 text-xs">Allow shared caches (CDNs, proxies)</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.isPrivate(boolean)</td><td class="text-gray-400 text-xs">Single-user cache only</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.noStore(boolean)</td><td class="text-gray-400 text-xs">Never store in any cache</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.mustRevalidate(boolean)</td><td class="text-gray-400 text-xs">Stale responses must revalidate</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 2. ContentFilter -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-3">
+            <h2 class="text-lg font-semibold text-white">ContentFilter</h2>
+            <span class="text-gray-600 text-xs font-mono">ResponseInterceptor</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-3">Filters responses by MIME type. Block specific content types or allow only whitelisted types. Supports wildcards like <span class="font-mono text-xs text-pink-400">image/*</span>.</p>
+        <pre class="code-block"><span class="cmt">// Block all JavaScript execution</span>
+chain.<span class="fn">addResponseInterceptor</span>(<span class="str">"no-scripts"</span>,
+    <span class="type">ContentFilter</span>.<span class="fn">blockMimeTypes</span>(
+        <span class="str">"application/javascript"</span>,
+        <span class="str">"text/javascript"</span>
+    ).<span class="fn">build</span>()
+);
+
+<span class="cmt">// Allow only HTML and images</span>
+chain.<span class="fn">addResponseInterceptor</span>(<span class="str">"content-gate"</span>,
+    <span class="type">ContentFilter</span>.<span class="fn">allowOnlyMimeTypes</span>(
+        <span class="str">"text/html"</span>,
+        <span class="str">"image/*"</span>
+    ).<span class="fn">build</span>()
+);</pre>
+        <table class="jux-table mt-3">
+            <thead><tr><th>Method</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td class="font-mono text-pink-400 text-xs">blockMimeTypes(String...)</td><td class="text-gray-400 text-xs">Block responses matching these MIME types</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">allowOnlyMimeTypes(String...)</td><td class="text-gray-400 text-xs">Allow only these MIME types, block everything else</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 3. CorsPolicy -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-3">
+            <h2 class="text-lg font-semibold text-white">CorsPolicy</h2>
+            <span class="text-gray-600 text-xs font-mono">ResponseInterceptor</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-3">Injects CORS (Cross-Origin Resource Sharing) headers into responses. Essential when the webview loads from a local file or custom protocol and calls external APIs.</p>
+        <pre class="code-block"><span class="cmt">// Allow all origins (development mode)</span>
+chain.<span class="fn">addResponseInterceptor</span>(
+    <span class="type">CorsPolicy</span>.<span class="fn">allowAll</span>().<span class="fn">build</span>()
+);
+<span class="cmt">// Output: Access-Control-Allow-Origin: *</span>
+<span class="cmt">//         Access-Control-Allow-Methods: *</span>
+<span class="cmt">//         Access-Control-Allow-Headers: *</span>
+
+<span class="cmt">// Restrictive policy</span>
+chain.<span class="fn">addResponseInterceptor</span>(
+    <span class="type">CorsPolicy</span>.<span class="fn">builder</span>()
+        .<span class="fn">allowOrigin</span>(<span class="str">"https://api.example.com"</span>)
+        .<span class="fn">allowMethods</span>(<span class="str">"GET"</span>, <span class="str">"POST"</span>)
+        .<span class="fn">allowHeaders</span>(<span class="str">"Authorization"</span>, <span class="str">"Content-Type"</span>)
+        .<span class="fn">allowCredentials</span>(<span class="kw">true</span>)
+        .<span class="fn">maxAge</span>(3600)
+        .<span class="fn">build</span>()
+);</pre>
+        <table class="jux-table mt-3">
+            <thead><tr><th>Method</th><th>Header</th></tr></thead>
+            <tbody>
+                <tr><td class="font-mono text-pink-400 text-xs">.allowOrigin(String)</td><td class="text-gray-400 text-xs">Access-Control-Allow-Origin</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.allowMethods(String...)</td><td class="text-gray-400 text-xs">Access-Control-Allow-Methods</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.allowHeaders(String...)</td><td class="text-gray-400 text-xs">Access-Control-Allow-Headers</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.exposeHeaders(String...)</td><td class="text-gray-400 text-xs">Access-Control-Expose-Headers</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.allowCredentials(boolean)</td><td class="text-gray-400 text-xs">Access-Control-Allow-Credentials</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">.maxAge(long)</td><td class="text-gray-400 text-xs">Access-Control-Max-Age (seconds)</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 4. DomainFilter (Interactive) -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-3">
+            <h2 class="text-lg font-semibold text-white">DomainFilter</h2>
+            <span class="text-gray-600 text-xs font-mono">RequestInterceptor</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-medium" style="background: rgba(251,113,133,0.15); color: #fb7185;">Interactive</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-4">Whitelist or blacklist requests by hostname. Subdomain matching is enabled by default.</p>
+
+        <!-- Mode Toggle -->
+        <div class="flex gap-3 mb-3">
+            <button id="btn-df-whitelist" class="jux-btn jux-btn-accent jux-btn-sm">Whitelist</button>
+            <button id="btn-df-blacklist" class="jux-btn jux-btn-sm">Blacklist</button>
+        </div>
+
+        <!-- Add Domain -->
+        <div class="flex gap-3 mb-3">
+            <input id="df-domain-input" type="text" class="jux-input flex-1" placeholder="e.g. api.example.com" />
+            <button id="btn-df-add" class="jux-btn jux-btn-accent jux-btn-sm">Add Domain</button>
+            <button id="btn-df-clear" class="jux-btn jux-btn-sm">Clear All</button>
+        </div>
+
+        <!-- Domain List -->
+        <div id="df-domain-list" class="mb-3 min-h-[32px]">
+            <span class="text-gray-600 text-xs italic">No domains added</span>
+        </div>
+
+        <!-- Behavior -->
+        <div class="rounded-lg bg-gray-900/50 border border-gray-800 p-3 mb-3">
+            <span class="text-gray-400 text-xs font-medium">Behavior: </span>
+            <span id="df-behavior" class="text-gray-500 text-xs">Whitelist mode with no domains: all requests would be blocked.</span>
+        </div>
+
+        <!-- Code Output -->
+        <pre class="code-block"><code id="df-output-code">DomainFilter.whitelist(/* no domains */).build();</code></pre>
+    </div>
+
+    <!-- 5. HeaderInjector (Interactive) -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-3">
+            <h2 class="text-lg font-semibold text-white">HeaderInjector</h2>
+            <span class="text-gray-600 text-xs font-mono">RequestInterceptor</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-medium" style="background: rgba(251,113,133,0.15); color: #fb7185;">Interactive</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-4">Add or remove HTTP headers on matching requests. Useful for auth tokens, custom headers, or stripping unwanted headers.</p>
+
+        <!-- Add Header -->
+        <div class="flex gap-3 mb-3">
+            <input id="hi-name-input" type="text" class="jux-input" style="width: 180px;" placeholder="Header name" />
+            <input id="hi-value-input" type="text" class="jux-input flex-1" placeholder="Header value" />
+            <button id="btn-hi-add" class="jux-btn jux-btn-accent jux-btn-sm">Add</button>
+        </div>
+
+        <!-- Remove Header -->
+        <div class="flex gap-3 mb-3">
+            <input id="hi-remove-input" type="text" class="jux-input" style="width: 180px;" placeholder="Header to remove" />
+            <button id="btn-hi-remove" class="jux-btn jux-btn-danger jux-btn-sm">Remove</button>
+            <button id="btn-hi-clear" class="jux-btn jux-btn-sm">Clear All</button>
+        </div>
+
+        <!-- Header List -->
+        <div id="hi-header-list" class="mb-3 min-h-[32px]">
+            <span class="text-gray-600 text-xs italic">No headers configured</span>
+        </div>
+
+        <!-- Code Output -->
+        <pre class="code-block"><code id="hi-output-code">HeaderInjector.builder()
+    .build();</code></pre>
+    </div>
+
+    <!-- 6. NetworkLogger -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-3">
+            <h2 class="text-lg font-semibold text-white">NetworkLogger</h2>
+            <span class="text-gray-600 text-xs font-mono">Consumer&lt;NetworkEvent&gt;</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-3">Factory for structured network event loggers. Plugs directly into <span class="font-mono text-pink-400 text-xs">addNetworkEventListener()</span>.</p>
+        <pre class="code-block"><span class="cmt">// Log to System.out</span>
+chain.<span class="fn">addNetworkEventListener</span>(
+    <span class="type">NetworkLogger</span>.<span class="fn">toConsole</span>()
+);
+
+<span class="cmt">// Log to java.util.logging</span>
+chain.<span class="fn">addNetworkEventListener</span>(
+    <span class="type">NetworkLogger</span>.<span class="fn">toLogger</span>(
+        <span class="type">Logger</span>.<span class="fn">getLogger</span>(<span class="str">"network"</span>))
+);
+
+<span class="cmt">// Custom output (e.g., collect into a list)</span>
+<span class="type">List</span>&lt;<span class="type">String</span>&gt; logLines = <span class="kw">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+chain.<span class="fn">addNetworkEventListener</span>(
+    <span class="type">NetworkLogger</span>.<span class="fn">to</span>(logLines::add)
+);</pre>
+        <table class="jux-table mt-3">
+            <thead><tr><th>Method</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td class="font-mono text-pink-400 text-xs">toConsole()</td><td class="text-gray-400 text-xs">Prints formatted lines to System.out</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">toLogger(Logger)</td><td class="text-gray-400 text-xs">Logs at INFO level to a j.u.l Logger</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">to(Consumer&lt;String&gt;)</td><td class="text-gray-400 text-xs">Sends formatted lines to any consumer</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 7. UrlRewriter -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-3">
+            <h2 class="text-lg font-semibold text-white">UrlRewriter</h2>
+            <span class="text-gray-600 text-xs font-mono">RequestInterceptor</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-3">Rewrites request URLs based on pattern-matching rules. Templates support <span class="font-mono text-xs text-pink-400">{host}</span>, <span class="font-mono text-xs text-pink-400">{path}</span>, and <span class="font-mono text-xs text-pink-400">{query}</span> placeholders.</p>
+        <pre class="code-block"><span class="cmt">// Proxy API calls to a different server</span>
+chain.<span class="fn">addRequestInterceptor</span>(<span class="str">"api-proxy"</span>,
+    <span class="type">UrlRewriter</span>.<span class="fn">builder</span>()
+        .<span class="fn">rewrite</span>(
+            <span class="str">"https://api.old.com/*"</span>,
+            <span class="str">"https://api.new.com/{path}"</span>)
+        .<span class="fn">rewrite</span>(
+            <span class="str">"https://cdn.old.com/*"</span>,
+            <span class="str">"https://cdn.new.com/{path}"</span>)
+        .<span class="fn">build</span>()
+);
+
+<span class="cmt">// Example transformation:</span>
+<span class="cmt">// https://api.old.com/v1/users?page=2</span>
+<span class="cmt">//   &rarr; https://api.new.com/v1/users?page=2</span></pre>
+        <table class="jux-table mt-3">
+            <thead><tr><th>Template Placeholder</th><th>Replaced With</th></tr></thead>
+            <tbody>
+                <tr><td class="font-mono text-pink-400 text-xs">{host}</td><td class="text-gray-400 text-xs">Original request hostname</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">{path}</td><td class="text-gray-400 text-xs">Original request path (without leading slash)</td></tr>
+                <tr><td class="font-mono text-pink-400 text-xs">{query}</td><td class="text-gray-400 text-xs">Original request query string</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Summary Table -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Utility Summary</h2>
+        <table class="jux-table">
+            <thead>
+                <tr><th>Utility</th><th>Produces</th><th>Use Case</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">CacheControl</td>
+                    <td class="text-gray-400 text-xs">ResponseInterceptor</td>
+                    <td class="text-gray-400 text-xs">Set Cache-Control, Pragma, Expires headers</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">ContentFilter</td>
+                    <td class="text-gray-400 text-xs">ResponseInterceptor</td>
+                    <td class="text-gray-400 text-xs">Block/allow responses by MIME type</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">CorsPolicy</td>
+                    <td class="text-gray-400 text-xs">ResponseInterceptor</td>
+                    <td class="text-gray-400 text-xs">Inject CORS headers for cross-origin API calls</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">DomainFilter</td>
+                    <td class="text-gray-400 text-xs">RequestInterceptor</td>
+                    <td class="text-gray-400 text-xs">Whitelist/blacklist requests by hostname</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">HeaderInjector</td>
+                    <td class="text-gray-400 text-xs">RequestInterceptor</td>
+                    <td class="text-gray-400 text-xs">Add/remove headers (auth tokens, tracking)</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">NetworkLogger</td>
+                    <td class="text-gray-400 text-xs">Consumer&lt;NetworkEvent&gt;</td>
+                    <td class="text-gray-400 text-xs">Structured logging for network events</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">UrlRewriter</td>
+                    <td class="text-gray-400 text-xs">RequestInterceptor</td>
+                    <td class="text-gray-400 text-xs">Rewrite URLs with pattern/template rules</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="btn-clear-nu-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="nu-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> Network Utilities page mounted — interact with the builders above</div>
+        </div>
+    </div>
+</div>

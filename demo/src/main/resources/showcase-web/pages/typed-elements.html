@@ -1,0 +1,129 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Typed Elements</h1>
+            <span class="tag badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500 mt-1">Typed element interfaces via element.as(Type.class) — InputElement, AnchorElement, FormElement, SelectElement, CanvasElement, ImageElement</p>
+    </div>
+
+    <!-- Usage Example -->
+    <div class="demo-card">
+        <h2 class="text-sm font-semibold text-gray-300 mb-2">Type Casting Pattern</h2>
+        <pre class="code-block"><span class="type">InputElement</span> input = document.<span class="fn">byId</span>(<span class="str">"my-input"</span>).<span class="fn">as</span>(<span class="type">InputElement</span>.<span class="kw">class</span>);
+<span class="type">String</span> value = input.<span class="fn">getValue</span>();
+input.<span class="fn">setValue</span>(<span class="str">"Hello!"</span>);
+input.<span class="fn">setReadOnly</span>(<span class="kw">true</span>);</pre>
+    </div>
+
+    <div class="grid grid-cols-2 gap-6">
+        <!-- InputElement -->
+        <div class="demo-card">
+            <h2 class="text-lg font-semibold text-white mb-3">InputElement</h2>
+            <div class="space-y-3">
+                <input id="typed-input" type="text" class="jux-input" value="Hello, Jux!" placeholder="Type here..." maxlength="50">
+                <div class="flex items-center gap-2">
+                    <input id="typed-checkbox" type="checkbox" class="w-4 h-4 accent-violet-500">
+                    <label class="text-sm text-gray-400">Checkbox demo</label>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-input-get" class="jux-btn jux-btn-sm">Read Props</button>
+                    <button id="btn-input-set" class="jux-btn jux-btn-sm">setValue()</button>
+                    <button id="btn-input-type" class="jux-btn jux-btn-sm">Toggle Type</button>
+                    <button id="btn-input-readonly" class="jux-btn jux-btn-sm">Toggle ReadOnly</button>
+                    <button id="btn-input-select" class="jux-btn jux-btn-sm">select()</button>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-1">
+                    <button id="btn-checkbox-toggle" class="jux-btn jux-btn-sm">Toggle Checked</button>
+                    <button id="btn-checkbox-read" class="jux-btn jux-btn-sm">Read Checked</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AnchorElement -->
+        <div class="demo-card">
+            <h2 class="text-lg font-semibold text-white mb-3">AnchorElement</h2>
+            <div class="space-y-3">
+                <a id="typed-anchor" href="https://example.com" target="_self" class="text-violet-400 underline text-sm">Example Link</a>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-anchor-get" class="jux-btn jux-btn-sm">Read Props</button>
+                    <button id="btn-anchor-set" class="jux-btn jux-btn-sm">Set Href/Target</button>
+                </div>
+            </div>
+            <pre class="code-block mt-3 text-[11px]"><span class="type">AnchorElement</span> a = el.<span class="fn">as</span>(<span class="type">AnchorElement</span>.<span class="kw">class</span>);
+a.<span class="fn">getHref</span>();  a.<span class="fn">setHref</span>(<span class="str">"..."</span>);
+a.<span class="fn">getTarget</span>(); a.<span class="fn">setTarget</span>(<span class="str">"_blank"</span>);</pre>
+        </div>
+
+        <!-- FormElement -->
+        <div class="demo-card">
+            <h2 class="text-lg font-semibold text-white mb-3">FormElement</h2>
+            <form id="typed-form" action="/submit" method="POST" class="space-y-2" onsubmit="return false;">
+                <input type="text" class="jux-input text-xs" name="username" placeholder="Username" value="admin">
+                <input type="password" class="jux-input text-xs" name="password" placeholder="Password" value="secret">
+            </form>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button id="btn-form-get" class="jux-btn jux-btn-sm">Read Props</button>
+                <button id="btn-form-reset" class="jux-btn jux-btn-sm">reset()</button>
+            </div>
+            <pre class="code-block mt-3 text-[11px]"><span class="type">FormElement</span> form = el.<span class="fn">as</span>(<span class="type">FormElement</span>.<span class="kw">class</span>);
+form.<span class="fn">getAction</span>();  form.<span class="fn">getMethod</span>();
+form.<span class="fn">reset</span>();     form.<span class="fn">submit</span>();</pre>
+        </div>
+
+        <!-- SelectElement -->
+        <div class="demo-card">
+            <h2 class="text-lg font-semibold text-white mb-3">SelectElement</h2>
+            <select id="typed-select" class="jux-input text-xs">
+                <option value="alpha">Alpha</option>
+                <option value="beta">Beta</option>
+                <option value="gamma" selected>Gamma</option>
+                <option value="delta">Delta</option>
+            </select>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button id="btn-select-get" class="jux-btn jux-btn-sm">Read Props</button>
+                <button id="btn-select-set" class="jux-btn jux-btn-sm">Next Option</button>
+            </div>
+            <pre class="code-block mt-3 text-[11px]"><span class="type">SelectElement</span> sel = el.<span class="fn">as</span>(<span class="type">SelectElement</span>.<span class="kw">class</span>);
+sel.<span class="fn">getSelectedIndex</span>(); sel.<span class="fn">getSelectedValue</span>();
+sel.<span class="fn">setSelectedIndex</span>(<span class="num">2</span>);</pre>
+        </div>
+
+        <!-- CanvasElement -->
+        <div class="demo-card">
+            <h2 class="text-lg font-semibold text-white mb-3">CanvasElement</h2>
+            <canvas id="typed-canvas" width="200" height="100" class="rounded border border-gray-700 bg-gray-900"></canvas>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button id="btn-canvas-draw" class="jux-btn jux-btn-sm jux-btn-accent">Draw Gradient</button>
+                <button id="btn-canvas-info" class="jux-btn jux-btn-sm">Read Size</button>
+                <button id="btn-canvas-dataurl" class="jux-btn jux-btn-sm">toDataURL()</button>
+                <button id="btn-canvas-resize" class="jux-btn jux-btn-sm">Resize 300x150</button>
+            </div>
+        </div>
+
+        <!-- ImageElement -->
+        <div class="demo-card">
+            <h2 class="text-lg font-semibold text-white mb-3">ImageElement</h2>
+            <img id="typed-image" src="https://picsum.photos/seed/demo/200/100" alt="Demo image" class="rounded border border-gray-700 max-w-[200px]">
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button id="btn-img-info" class="jux-btn jux-btn-sm">Read Props</button>
+                <button id="btn-img-set" class="jux-btn jux-btn-sm">Change Image</button>
+            </div>
+            <pre class="code-block mt-3 text-[11px]"><span class="type">ImageElement</span> img = el.<span class="fn">as</span>(<span class="type">ImageElement</span>.<span class="kw">class</span>);
+img.<span class="fn">getSrc</span>();  img.<span class="fn">setSrc</span>(<span class="str">"url"</span>);
+img.<span class="fn">getAlt</span>();  img.<span class="fn">getNaturalWidth</span>();</pre>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Output Log</h2>
+            <button id="btn-clear-typed-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="typed-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> Typed Elements page mounted</div>
+        </div>
+    </div>
+</div>

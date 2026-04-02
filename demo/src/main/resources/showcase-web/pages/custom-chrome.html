@@ -1,0 +1,237 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Custom Chrome</h1>
+            <p class="text-gray-500 mt-1">Frameless windows with custom titlebar and hit-test regions</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Overview -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">How Custom Chrome Works</h2>
+        <p class="text-sm text-gray-500 mb-3">When you call <code class="text-violet-400">window.setCustomChrome(true)</code>, the OS title bar is removed. Jux provides <strong>convenience methods</strong> that bind HTML elements (by <code>id</code>) to native window controls &mdash; hit-testing, IPC wiring, snap layouts, hover attributes, and drag regions are all handled automatically.</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+            <div class="p-3 rounded-lg bg-violet-500/10 border border-violet-500/30 text-center">
+                <div class="text-sm font-semibold text-violet-400">1. Enable</div>
+                <div class="text-xs text-gray-500 mt-1">setCustomChrome(true)</div>
+            </div>
+            <div class="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-center">
+                <div class="text-sm font-semibold text-cyan-400">2. Set Height</div>
+                <div class="text-xs text-gray-500 mt-1">setTitleBarHeight(40)</div>
+            </div>
+            <div class="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 text-center">
+                <div class="text-sm font-semibold text-blue-400">3. Bind Drag</div>
+                <div class="text-xs text-gray-500 mt-1">setDragControl("titlebar")</div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-center">
+                <div class="text-sm font-semibold text-emerald-400">4. Bind Buttons</div>
+                <div class="text-xs text-gray-500 mt-1">setMinimize/Maximize/Close</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visual Titlebar Diagram -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-white">Titlebar Region Layout</h2>
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-gray-500">Current width: <span id="cc-current-width" class="text-violet-400 font-mono">-</span></span>
+                <button id="cc-highlight-btn" class="jux-btn jux-btn-accent">Toggle Overlays</button>
+            </div>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">This diagram mirrors the actual titlebar of this showcase app. The colored overlays show the hit-test regions. Click "Toggle Overlays" to show/hide them.</p>
+
+        <!-- Titlebar mock -->
+        <div class="relative w-full h-[60px] rounded-lg bg-gray-900 border border-gray-700 overflow-hidden">
+            <!-- Titlebar background (full width) -->
+            <div class="absolute inset-0 flex items-center justify-between px-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-5 h-5 rounded bg-violet-500/30"></div>
+                    <span class="text-sm text-gray-400">Jux Toolkit Showcase</span>
+                </div>
+                <div class="flex">
+                    <div class="w-11 h-10 flex items-center justify-center text-gray-400 hover:bg-gray-700/50">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M20 12H4"/></svg>
+                    </div>
+                    <div class="w-11 h-10 flex items-center justify-center text-gray-400 hover:bg-gray-700/50">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                    </div>
+                    <div class="w-11 h-10 flex items-center justify-center text-gray-400 hover:bg-red-500/50">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Region overlays (initially hidden) -->
+            <div class="cc-region-overlay opacity-0 transition-opacity absolute top-0 left-0 right-[132px] h-full bg-blue-500/20 border border-blue-500/40 flex items-center justify-center">
+                <span class="text-[10px] font-mono text-blue-400 bg-blue-950/80 px-2 py-0.5 rounded">TITLEBAR (draggable)</span>
+            </div>
+            <div class="cc-region-overlay opacity-0 transition-opacity absolute top-0 right-[88px] w-[44px] h-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                <span class="text-[9px] font-mono text-amber-400">MIN</span>
+            </div>
+            <div class="cc-region-overlay opacity-0 transition-opacity absolute top-0 right-[44px] w-[44px] h-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
+                <span class="text-[9px] font-mono text-emerald-400">MAX</span>
+            </div>
+            <div class="cc-region-overlay opacity-0 transition-opacity absolute top-0 right-0 w-[44px] h-full bg-red-500/20 border border-red-500/40 flex items-center justify-center">
+                <span class="text-[9px] font-mono text-red-400">CLOSE</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Convenience Methods Table -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Convenience Methods</h2>
+        <p class="text-sm text-gray-500 mb-3">These methods bind an HTML element (by <code class="text-violet-400">id</code>) to a native window control. The framework handles everything automatically.</p>
+        <div class="overflow-hidden rounded-lg border border-gray-800">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-900/60">
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Method</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">What It Does</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-blue-400">setDragControl("id")</td>
+                        <td class="px-4 py-2 text-gray-400">Injects <code class="text-violet-400">-webkit-app-region: drag</code> and <code class="text-violet-400">no-drag</code> on interactive children</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-amber-400">setMinimizeControl("id")</td>
+                        <td class="px-4 py-2 text-gray-400">Registers hit spot, wires IPC signal, injects <code class="text-violet-400">data-jux-hit</code> and <code class="text-violet-400">onclick</code></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-emerald-400">setMaximizeControl("id")</td>
+                        <td class="px-4 py-2 text-gray-400">Same as minimize + snap layout overlay for Windows 11 snap flyout</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-red-400">setCloseControl("id")</td>
+                        <td class="px-4 py-2 text-gray-400">Registers hit spot, wires close IPC signal, injects <code class="text-violet-400">data-jux-hit</code> and <code class="text-violet-400">onclick</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- HitTestResult Enum -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">HitTestResult Types <span class="text-xs font-normal text-gray-500 ml-2">Static Fallback</span></h2>
+        <div class="overflow-hidden rounded-lg border border-gray-800">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-900/60">
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Result</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Behavior</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Factory Method</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-blue-400">TITLEBAR</td>
+                        <td class="px-4 py-2 text-gray-400">Drag to move window</td>
+                        <td class="px-4 py-2 font-mono text-gray-500">HitTestRegion.titlebar(x, y, w, h)</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-red-400">CLOSE</td>
+                        <td class="px-4 py-2 text-gray-400">Close button area</td>
+                        <td class="px-4 py-2 font-mono text-gray-500">HitTestRegion.close(x, y, w, h)</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-emerald-400">MAXIMIZE</td>
+                        <td class="px-4 py-2 text-gray-400">Maximize/restore button area</td>
+                        <td class="px-4 py-2 font-mono text-gray-500">HitTestRegion.maximize(x, y, w, h)</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-amber-400">MINIMIZE</td>
+                        <td class="px-4 py-2 text-gray-400">Minimize button area</td>
+                        <td class="px-4 py-2 font-mono text-gray-500">HitTestRegion.minimize(x, y, w, h)</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-gray-400">CLIENT</td>
+                        <td class="px-4 py-2 text-gray-400">Normal content area (click-through)</td>
+                        <td class="px-4 py-2 font-mono text-gray-500">HitTestRegion.client(x, y, w, h)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Showcase Code — Recommended Approach -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">This Showcase App's Setup <span class="text-xs font-normal text-emerald-400 ml-2">Recommended</span></h2>
+        <p class="text-sm text-gray-500 mb-3">The JuxShowcaseApp uses the convenience methods below. Just give your HTML elements an <code class="text-violet-400">id</code> &mdash; the framework handles hit-testing, IPC wiring, snap layouts, drag regions, and hover attributes automatically.</p>
+        <pre class="code-block"><span class="cmt">// In start(Window window):</span>
+window.<span class="fn">setCustomChrome</span>(<span class="kw">true</span>);
+window.<span class="fn">setTitleBarHeight</span>(40);
+
+<span class="cmt">// Bind HTML elements by id — everything is wired automatically</span>
+window.<span class="fn">setDragControl</span>(<span class="str">"titlebar"</span>);        <span class="cmt">// draggable caption area</span>
+window.<span class="fn">setMinimizeControl</span>(<span class="str">"btn-min"</span>);    <span class="cmt">// minimize button</span>
+window.<span class="fn">setMaximizeControl</span>(<span class="str">"btn-max"</span>);    <span class="cmt">// maximize button (snap layouts work automatically)</span>
+window.<span class="fn">setCloseControl</span>(<span class="str">"btn-close"</span>);    <span class="cmt">// close button</span></pre>
+        <p class="text-xs text-gray-500 mt-3">The HTML only needs elements with matching <code class="text-violet-400">id</code> attributes. No CSS <code>app-region</code>, <code>data-*</code>, or <code>onclick</code> required &mdash; they are injected at runtime.</p>
+        <pre class="code-block"><span class="cmt">&lt;!-- HTML — just give elements an id --&gt;</span>
+&lt;<span class="kw">header</span> <span class="type">id</span>=<span class="str">"titlebar"</span> style=<span class="str">"height:40px"</span>&gt;
+    &lt;<span class="kw">span</span>&gt;My App&lt;/<span class="kw">span</span>&gt;
+    &lt;<span class="kw">button</span> <span class="type">id</span>=<span class="str">"btn-min"</span>&gt;&mdash;&lt;/<span class="kw">button</span>&gt;
+    &lt;<span class="kw">button</span> <span class="type">id</span>=<span class="str">"btn-max"</span>&gt;&#9633;&lt;/<span class="kw">button</span>&gt;
+    &lt;<span class="kw">button</span> <span class="type">id</span>=<span class="str">"btn-close"</span>&gt;&#10005;&lt;/<span class="kw">button</span>&gt;
+&lt;/<span class="kw">header</span>&gt;</pre>
+    </div>
+
+    <!-- Static Fallback Approach -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Static HitTestRegion Fallback <span class="text-xs font-normal text-gray-500 ml-2">Advanced</span></h2>
+        <p class="text-sm text-gray-500 mb-3">For cases where DOM-based hit spots aren't suitable, you can define static rectangular regions with fixed pixel coordinates. Regions must be updated manually on resize.</p>
+        <pre class="code-block"><span class="cmt">// Static approach — manual pixel regions</span>
+window.<span class="fn">setCustomChrome</span>(<span class="kw">true</span>);
+window.<span class="fn">setTitleBarHeight</span>(40);
+<span class="fn">updateHitTestRegions</span>(window, 1280);
+
+<span class="cmt">// Must update manually when window resizes</span>
+window.<span class="fn">widthProperty</span>().<span class="fn">addListener</span>((obs, oldW, newW) ->
+    <span class="fn">updateHitTestRegions</span>(window, newW.<span class="fn">doubleValue</span>()));
+
+<span class="kw">private void</span> <span class="fn">updateHitTestRegions</span>(<span class="type">Window</span> window, <span class="kw">double</span> width) {
+    window.<span class="fn">setHitTestRegions</span>(<span class="type">List</span>.<span class="fn">of</span>(
+        <span class="type">HitTestRegion</span>.<span class="fn">titlebar</span>(0, 0, width, 40),
+        <span class="type">HitTestRegion</span>.<span class="fn">close</span>(width - 44, 0, 44, 40),
+        <span class="type">HitTestRegion</span>.<span class="fn">maximize</span>(width - 88, 0, 44, 40),
+        <span class="type">HitTestRegion</span>.<span class="fn">minimize</span>(width - 132, 0, 44, 40)
+    ));
+}</pre>
+    </div>
+
+    <!-- Signal Integration -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Window Control Signals</h2>
+        <p class="text-sm text-gray-500 mb-3">When using the convenience methods (<code class="text-violet-400">setMinimizeControl</code>, <code class="text-violet-400">setMaximizeControl</code>, <code class="text-violet-400">setCloseControl</code>), IPC signal handlers and <code>onclick</code> attributes are <strong>wired automatically</strong>. No manual registration needed.</p>
+        <p class="text-sm text-gray-500 mb-3">If you need manual control (e.g., custom close confirmation), you can register signal handlers explicitly using the <code class="text-violet-400">Signals</code> constants:</p>
+        <pre class="code-block"><span class="cmt">// Manual signal handlers (only needed for custom behavior)</span>
+window.<span class="fn">command</span>(<span class="type">Signals</span>.MINIMIZE, msg -> {
+    window.<span class="fn">minimize</span>();
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+});
+window.<span class="fn">command</span>(<span class="type">Signals</span>.MAXIMIZE, msg -> {
+    window.<span class="fn">maximize</span>();
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+});
+window.<span class="fn">command</span>(<span class="type">Signals</span>.CLOSE, msg -> {
+    window.<span class="fn">requestClose</span>();  <span class="cmt">// respects implicitExit for tray apps</span>
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+});</pre>
+    </div>
+
+    <!-- Region Ordering -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Region Ordering <span class="text-xs font-normal text-gray-500 ml-2">Static Fallback Only</span></h2>
+        <p class="text-sm text-gray-500 mb-3">When using <code class="text-violet-400">setHitTestRegions()</code>, regions are evaluated in <strong>list order</strong> (last matching region wins). Place the titlebar region <em>first</em> in the list, and button regions <em>after</em> it. This ensures buttons overlay the draggable area. When using the convenience methods, ordering is handled automatically.</p>
+        <div class="bg-gray-950/60 rounded-lg border border-gray-800 p-4 text-sm font-mono space-y-1">
+            <div class="text-gray-500">[0] <span class="text-blue-400">TITLEBAR</span> &mdash; full width, lowest priority (background)</div>
+            <div class="text-gray-500">[1] <span class="text-red-400">CLOSE</span> &mdash; overlaps titlebar on the right</div>
+            <div class="text-gray-500">[2] <span class="text-emerald-400">MAXIMIZE</span> &mdash; overlaps titlebar</div>
+            <div class="text-gray-500">[3] <span class="text-amber-400">MINIMIZE</span> &mdash; overlaps titlebar, highest priority if overlapping</div>
+        </div>
+    </div>
+</div>

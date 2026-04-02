@@ -1,0 +1,178 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">DevTools, Signals &amp; Utilities</h1>
+            <p class="text-gray-500 mt-1">Browser inspector, signal constants, Platform.runLater(), and Image API</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- DevTools Controls -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">DevTools Inspector</h2>
+        <p class="text-sm text-gray-500 mb-4">The native webview includes a full browser-grade DevTools panel. Inspect elements, debug JavaScript, view network requests, set breakpoints, and profile performance.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="dt-open-btn" class="jux-btn jux-btn-accent">Open DevTools</button>
+            <button id="dt-close-btn" class="jux-btn">Close DevTools</button>
+            <button id="dt-toggle-btn" class="jux-btn">Toggle DevTools</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// DevTools API on Window</span>
+window.<span class="fn">openDevTools</span>();       <span class="cmt">// opens the inspector panel</span>
+window.<span class="fn">closeDevTools</span>();      <span class="cmt">// closes it</span>
+window.<span class="fn">toggleDevTools</span>();     <span class="cmt">// toggles open/closed</span>
+window.<span class="fn">isDevToolsOpen</span>();     <span class="cmt">// returns boolean</span>
+
+<span class="cmt">// Enable/disable DevTools (default: true in dev)</span>
+window.<span class="fn">setDevToolsEnabled</span>(<span class="kw">false</span>);
+window.<span class="fn">devToolsEnabledProperty</span>().<span class="fn">addListener</span>((obs, old, val) -> {
+    System.out.<span class="fn">println</span>(<span class="str">"DevTools enabled: "</span> + val);
+});</pre>
+    </div>
+
+    <!-- Signals Constants -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Signals Constants</h2>
+        <p class="text-sm text-gray-500 mb-4">The <code class="text-violet-400">Signals</code> class defines reserved IPC command names used by the framework for window controls and internal communication.</p>
+        <div class="overflow-hidden rounded-lg border border-gray-800">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="bg-gray-900/60">
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Constant</th>
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Value</th>
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Purpose</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">Signals.MINIMIZE</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">"__minimize"</td>
+                    <td class="px-4 py-2 text-gray-400">Minimize the window</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">Signals.MAXIMIZE</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">"__maximize"</td>
+                    <td class="px-4 py-2 text-gray-400">Maximize/restore the window</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">Signals.CLOSE</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">"__close"</td>
+                    <td class="px-4 py-2 text-gray-400">Close the window</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">Signals.FULLSCREEN</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">"__fullscreen"</td>
+                    <td class="px-4 py-2 text-gray-400">Toggle fullscreen mode</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-cyan-400">Signals.DOM_READ_RESULT</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">"__jux_dom_read_result"</td>
+                    <td class="px-4 py-2 text-gray-400">Internal: DOM read callback channel</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-cyan-400">Signals.DOM_EVENT</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">"__jux_dom_event"</td>
+                    <td class="px-4 py-2 text-gray-400">Internal: DOM event dispatch channel</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <pre class="code-block mt-4"><span class="cmt">// Register standard window signal handlers</span>
+window.<span class="fn">command</span>(<span class="type">Signals</span>.MINIMIZE, msg -> {
+    window.<span class="fn">minimize</span>();
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+});
+window.<span class="fn">command</span>(<span class="type">Signals</span>.MAXIMIZE, msg -> {
+    window.<span class="fn">maximize</span>();
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+});
+window.<span class="fn">command</span>(<span class="type">Signals</span>.CLOSE, msg -> {
+    window.<span class="fn">close</span>();
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+});</pre>
+    </div>
+
+    <!-- Platform.runLater() -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Platform.runLater()</h2>
+        <p class="text-sm text-gray-500 mb-3">Schedules a task to run on the native event loop thread. Required for any window mutation that must happen on the OS main thread (especially macOS). Similar to JavaFX's <code class="text-violet-400">Platform.runLater()</code>.</p>
+        <pre class="code-block"><span class="cmt">// Schedule work on the native event loop thread</span>
+<span class="type">Platform</span>.<span class="fn">runLater</span>(() -> {
+    window.<span class="fn">setTitle</span>(<span class="str">"Updated from background thread"</span>);
+    window.<span class="fn">setOpacity</span>(0.9);
+});
+
+<span class="cmt">// Common pattern: respond to IPC then update window</span>
+window.<span class="fn">command</span>(<span class="str">"update-title"</span>, msg -> {
+    <span class="type">String</span> title = msg.<span class="fn">get</span>(<span class="str">"title"</span>, <span class="type">String</span>.<span class="kw">class</span>);
+    <span class="cmt">// IPC handlers run on virtual threads, not the main thread</span>
+    <span class="type">Platform</span>.<span class="fn">runLater</span>(() -> window.<span class="fn">setTitle</span>(title));
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+});</pre>
+        <div class="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                <span class="text-xs text-amber-400">IPC command handlers run on virtual threads, not the OS main thread. Use <code>Platform.runLater()</code> for any native window mutations inside IPC handlers.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Image API</h2>
+        <p class="text-sm text-gray-500 mb-3">The <code class="text-violet-400">Image</code> class represents icon data for windows and tray icons. Load from classpath resources.</p>
+        <pre class="code-block"><span class="cmt">// Load an image from the classpath</span>
+<span class="type">Image</span> icon = <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/logo.png"</span>);
+
+<span class="cmt">// Set as window icon (single icon)</span>
+window.<span class="fn">setIcon</span>(icon);
+
+<span class="cmt">// Or provide multiple sizes via ObservableList</span>
+window.<span class="fn">getIcons</span>().<span class="fn">addAll</span>(
+    <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/icon-16.png"</span>),   <span class="cmt">// taskbar (small)</span>
+    <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/icon-32.png"</span>),   <span class="cmt">// title bar</span>
+    <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/icon-48.png"</span>),   <span class="cmt">// alt-tab</span>
+    <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/icon-256.png"</span>)  <span class="cmt">// high-DPI / large</span>
+);
+
+<span class="cmt">// Listen for icon changes</span>
+window.<span class="fn">getIcons</span>().<span class="fn">addListener</span>((<span class="type">ListChangeListener</span>.<span class="type">Change</span>&lt;? <span class="kw">extends</span> <span class="type">Image</span>&gt; c) -> {
+    <span class="kw">while</span> (c.<span class="fn">next</span>()) {
+        <span class="kw">if</span> (c.<span class="fn">wasAdded</span>()) System.out.<span class="fn">println</span>(<span class="str">"Icons added: "</span> + c.<span class="fn">getAddedSubList</span>().<span class="fn">size</span>());
+    }
+});</pre>
+    </div>
+
+    <!-- Threading Model Summary -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Threading Model</h2>
+        <div class="grid grid-cols-3 gap-3">
+            <div class="p-3 rounded-lg bg-violet-500/10 border border-violet-500/30">
+                <div class="text-sm font-semibold text-violet-400 mb-1">OS Main Thread</div>
+                <div class="text-xs text-gray-500">Native event loop (tao). Window mutations via Platform.runLater().</div>
+            </div>
+            <div class="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30">
+                <div class="text-sm font-semibold text-cyan-400 mb-1">App Thread</div>
+                <div class="text-xs text-gray-500">Application.start(Window) runs here. Then idle.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                <div class="text-sm font-semibold text-emerald-400 mb-1">Virtual Threads</div>
+                <div class="text-xs text-gray-500">All IPC handlers, event handlers, asset resolvers. Blocking I/O is safe.</div>
+            </div>
+        </div>
+        <div class="mt-3 text-xs text-gray-500">
+            <strong class="text-gray-400">Rule:</strong> Never block the OS main thread. Upcalls must return immediately. All user code runs on virtual threads.
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="dt-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="dt-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — try the DevTools buttons</span></div>
+        </div>
+    </div>
+</div>

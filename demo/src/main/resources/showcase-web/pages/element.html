@@ -1,0 +1,162 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Element API</h1>
+            <span class="tag badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500 mt-1">Complete Element interface — identity, attributes, classes, styles, content, DOM manipulation, state, focus, geometry, queries</p>
+    </div>
+
+    <!-- Playground -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Playground</h2>
+            <button id="btn-reset-playground" class="jux-btn jux-btn-sm">Reset Playground</button>
+        </div>
+        <div id="el-playground" class="p-4 rounded-lg bg-gray-900/50 border border-gray-700 min-h-[80px] transition-all" tabindex="0">
+            <div class="sub-item text-gray-400 text-sm">Default playground content</div>
+            <div class="sub-item el-count-item text-gray-500 text-xs">Countable A</div>
+            <div class="sub-item el-count-item text-gray-500 text-xs">Countable B</div>
+            <div class="sub-item el-count-item text-gray-500 text-xs">Countable C</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-6">
+        <!-- Identity -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">Identity</h2>
+            <div class="space-y-2">
+                <button id="btn-get-tagname" class="jux-btn jux-btn-sm w-full justify-center">getTagName()</button>
+                <button id="btn-get-id" class="jux-btn jux-btn-sm w-full justify-center">getId()</button>
+                <div class="flex gap-2">
+                    <input id="input-set-id" class="jux-input text-xs" value="el-playground" placeholder="New ID...">
+                    <button id="btn-set-id" class="jux-btn jux-btn-sm">setId()</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attributes -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">Attributes</h2>
+            <div class="flex gap-2 mb-2">
+                <input id="attr-name" class="jux-input text-xs flex-1" value="data-demo" placeholder="Name">
+                <input id="attr-value" class="jux-input text-xs flex-1" value="hello" placeholder="Value">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-set-attr" class="jux-btn jux-btn-sm">setAttribute()</button>
+                <button id="btn-get-attr" class="jux-btn jux-btn-sm">getAttribute()</button>
+                <button id="btn-remove-attr" class="jux-btn jux-btn-sm">removeAttribute()</button>
+                <button id="btn-has-attr" class="jux-btn jux-btn-sm">hasAttribute()</button>
+            </div>
+        </div>
+
+        <!-- CSS Classes -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">CSS Classes</h2>
+            <div class="flex gap-2 mb-2">
+                <input id="class-input" class="jux-input text-xs flex-1" value="pulse-border" placeholder="Class name">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-add-class" class="jux-btn jux-btn-sm">addClass()</button>
+                <button id="btn-remove-class" class="jux-btn jux-btn-sm">removeClass()</button>
+                <button id="btn-toggle-class" class="jux-btn jux-btn-sm">toggleClass()</button>
+                <button id="btn-has-class" class="jux-btn jux-btn-sm">hasClass()</button>
+                <button id="btn-get-classname" class="jux-btn jux-btn-sm">getClassName()</button>
+            </div>
+        </div>
+
+        <!-- Inline Styles -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">Inline Styles</h2>
+            <div class="flex gap-2 mb-2">
+                <input id="style-prop" class="jux-input text-xs flex-1" value="background" placeholder="Property">
+                <input id="style-value" class="jux-input text-xs flex-1" value="rgba(139,92,246,0.2)" placeholder="Value">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-set-style" class="jux-btn jux-btn-sm">setStyle()</button>
+                <button id="btn-get-style" class="jux-btn jux-btn-sm">getStyle()</button>
+                <button id="btn-remove-style" class="jux-btn jux-btn-sm">removeStyle()</button>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="demo-card col-span-2">
+            <h2 class="text-sm font-semibold text-white mb-3">Content</h2>
+            <div class="flex gap-2 mb-2">
+                <input id="content-input" class="jux-input text-xs flex-1" value="<strong class='text-violet-400'>New HTML!</strong>" placeholder="HTML or text content...">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-set-innerhtml" class="jux-btn jux-btn-sm">setInnerHtml()</button>
+                <button id="btn-get-innerhtml" class="jux-btn jux-btn-sm">getInnerHtml()</button>
+                <button id="btn-set-innertext" class="jux-btn jux-btn-sm">setInnerText()</button>
+                <button id="btn-get-innertext" class="jux-btn jux-btn-sm">getInnerText()</button>
+            </div>
+        </div>
+
+        <!-- DOM Manipulation -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">DOM Manipulation</h2>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-append" class="jux-btn jux-btn-sm">appendHtml()</button>
+                <button id="btn-prepend" class="jux-btn jux-btn-sm">prependHtml()</button>
+                <button id="btn-remove-child" class="jux-btn jux-btn-sm jux-btn-danger">remove() last child</button>
+            </div>
+        </div>
+
+        <!-- State -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">Visibility &amp; State</h2>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-toggle-visible" class="jux-btn jux-btn-sm">Toggle Visible</button>
+                <button id="btn-toggle-disabled" class="jux-btn jux-btn-sm">Toggle Disabled</button>
+            </div>
+        </div>
+
+        <!-- Focus -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">Focus &amp; Interaction</h2>
+            <div class="flex gap-2 mb-2">
+                <input id="focus-target" class="jux-input text-xs flex-1" placeholder="Focus target (click Focus)">
+                <button id="click-target" class="jux-btn jux-btn-sm jux-btn-accent">Click target</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-focus" class="jux-btn jux-btn-sm">focus()</button>
+                <button id="btn-blur" class="jux-btn jux-btn-sm">blur()</button>
+                <button id="btn-click" class="jux-btn jux-btn-sm">click()</button>
+                <button id="btn-scroll-into" class="jux-btn jux-btn-sm">scrollIntoView()</button>
+            </div>
+            <div id="scroll-target" class="mt-2 text-xs text-gray-600">Scroll target marker</div>
+        </div>
+
+        <!-- Geometry -->
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-white mb-3">Geometry (DomRect)</h2>
+            <button id="btn-get-rect" class="jux-btn jux-btn-sm mb-2">getBoundingRect()</button>
+            <div id="rect-display" class="text-xs text-gray-500 font-mono">--</div>
+        </div>
+
+        <!-- Query & Sub-selection -->
+        <div class="demo-card col-span-2">
+            <h2 class="text-sm font-semibold text-white mb-3">Query &amp; Sub-selection</h2>
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-exists" class="jux-btn jux-btn-sm">exists()</button>
+                <button id="btn-count" class="jux-btn jux-btn-sm">count(.el-count-item)</button>
+                <button id="btn-find" class="jux-btn jux-btn-sm">find(.sub-item)</button>
+                <button id="btn-nth" class="jux-btn jux-btn-sm">nth(1)</button>
+                <button id="btn-foreach" class="jux-btn jux-btn-sm jux-btn-accent">forEach() — rename all</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Output Log</h2>
+            <button id="btn-clear-el-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="el-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> Element API page mounted</div>
+        </div>
+    </div>
+</div>

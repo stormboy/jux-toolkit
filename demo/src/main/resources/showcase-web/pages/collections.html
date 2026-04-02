@@ -1,0 +1,125 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Observable Collections</h1>
+            <p class="text-gray-500 mt-1">Lists, maps, and sets with fine-grained change tracking via listeners</p>
+        </div>
+        <span class="tag badge-base">jux-base</span>
+    </div>
+
+    <!-- Code Example -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Usage Pattern</h2>
+        <pre class="code-block"><span class="type">ObservableList</span>&lt;<span class="type">String</span>&gt; items = <span class="type">JuxCollections</span>.<span class="fn">observableArrayList</span>();
+items.<span class="fn">addListener</span>((<span class="type">ListChangeListener.Change</span>&lt;? <span class="kw">extends</span> <span class="type">String</span>&gt; c) -> {
+    <span class="kw">while</span> (c.<span class="fn">next</span>()) {
+        <span class="kw">if</span> (c.<span class="fn">wasAdded</span>())   System.out.<span class="fn">println</span>(<span class="str">"Added: "</span> + c.<span class="fn">getAddedSubList</span>());
+        <span class="kw">if</span> (c.<span class="fn">wasRemoved</span>()) System.out.<span class="fn">println</span>(<span class="str">"Removed: "</span> + c.<span class="fn">getRemoved</span>());
+    }
+});
+items.<span class="fn">addAll</span>(<span class="str">"Alpha"</span>, <span class="str">"Beta"</span>); <span class="cmt">// fires: Added: [Alpha, Beta]</span></pre>
+    </div>
+
+    <!-- ObservableList Section -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">ObservableList</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">ListChangeListener</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Add, remove, and batch-add items. The change log shows wasAdded, wasRemoved, getAddedSubList, getRemoved, getFrom, and getTo.</p>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-2 mb-4">
+            <input id="col-list-input" type="text" class="jux-input max-w-[200px]" placeholder="Item name..." />
+            <button id="col-list-add" class="jux-btn jux-btn-accent jux-btn-sm">+ Add</button>
+            <button id="col-list-batch" class="jux-btn jux-btn-sm">+ Batch (3)</button>
+            <button id="col-list-remove" class="jux-btn jux-btn-sm">- Remove Last</button>
+            <button id="col-list-clear" class="jux-btn jux-btn-sm jux-btn-danger">Clear</button>
+        </div>
+
+        <!-- List display -->
+        <div id="col-list-display" class="min-h-[48px] bg-gray-950/40 border border-gray-800 rounded-md p-3 mb-4">
+            <span class="text-gray-600 text-xs italic">Empty list</span>
+        </div>
+
+        <!-- List change log -->
+        <div class="text-xs text-gray-500 mb-1.5 font-medium">Change Log</div>
+        <div id="col-list-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Waiting for changes...</span></div>
+        </div>
+    </div>
+
+    <!-- ObservableMap Section -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">ObservableMap</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">MapChangeListener</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Put and remove key-value pairs. The change log shows wasAdded, wasRemoved, getKey, getValueAdded, and getValueRemoved.</p>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-2 mb-4">
+            <input id="col-map-key" type="text" class="jux-input max-w-[150px]" placeholder="Key..." />
+            <input id="col-map-val" type="text" class="jux-input max-w-[150px]" placeholder="Value..." />
+            <button id="col-map-put" class="jux-btn jux-btn-accent jux-btn-sm">Put</button>
+            <button id="col-map-remove" class="jux-btn jux-btn-sm">Remove Key</button>
+            <button id="col-map-clear" class="jux-btn jux-btn-sm jux-btn-danger">Clear</button>
+        </div>
+
+        <!-- Map display -->
+        <div id="col-map-display" class="min-h-[48px] bg-gray-950/40 border border-gray-800 rounded-md p-3 mb-4">
+            <span class="text-gray-600 text-xs italic">Empty map</span>
+        </div>
+
+        <!-- Map change log -->
+        <div class="text-xs text-gray-500 mb-1.5 font-medium">Change Log</div>
+        <div id="col-map-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Waiting for changes...</span></div>
+        </div>
+
+        <pre class="code-block mt-4"><span class="type">ObservableMap</span>&lt;<span class="type">String</span>, <span class="type">Integer</span>&gt; scores = <span class="type">JuxCollections</span>.<span class="fn">observableHashMap</span>();
+scores.<span class="fn">addListener</span>((change) -> {
+    <span class="kw">if</span> (change.<span class="fn">wasAdded</span>())
+        System.out.<span class="fn">println</span>(change.<span class="fn">getKey</span>() + <span class="str">" = "</span> + change.<span class="fn">getValueAdded</span>());
+    <span class="kw">if</span> (change.<span class="fn">wasRemoved</span>())
+        System.out.<span class="fn">println</span>(<span class="str">"Removed "</span> + change.<span class="fn">getKey</span>() + <span class="str">" (was "</span> + change.<span class="fn">getValueRemoved</span>() + <span class="str">")"</span>);
+});</pre>
+    </div>
+
+    <!-- ObservableSet Section -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">ObservableSet</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-pink-500/20 text-pink-400">SetChangeListener</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Add and remove unique elements. Duplicate adds are silently ignored (no change event). Shows wasAdded, wasRemoved, getElementAdded, getElementRemoved.</p>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-2 mb-4">
+            <input id="col-set-input" type="text" class="jux-input max-w-[200px]" placeholder="Element..." />
+            <button id="col-set-add" class="jux-btn jux-btn-accent jux-btn-sm">+ Add</button>
+            <button id="col-set-remove" class="jux-btn jux-btn-sm">- Remove</button>
+            <button id="col-set-clear" class="jux-btn jux-btn-sm jux-btn-danger">Clear</button>
+        </div>
+
+        <!-- Set display -->
+        <div id="col-set-display" class="min-h-[48px] bg-gray-950/40 border border-gray-800 rounded-md p-3 mb-4">
+            <span class="text-gray-600 text-xs italic">Empty set</span>
+        </div>
+
+        <!-- Set change log -->
+        <div class="text-xs text-gray-500 mb-1.5 font-medium">Change Log</div>
+        <div id="col-set-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Waiting for changes...</span></div>
+        </div>
+
+        <pre class="code-block mt-4"><span class="type">ObservableSet</span>&lt;<span class="type">String</span>&gt; tags = <span class="type">JuxCollections</span>.<span class="fn">observableHashSet</span>();
+tags.<span class="fn">addListener</span>((change) -> {
+    <span class="kw">if</span> (change.<span class="fn">wasAdded</span>())   System.out.<span class="fn">println</span>(<span class="str">"+ "</span> + change.<span class="fn">getElementAdded</span>());
+    <span class="kw">if</span> (change.<span class="fn">wasRemoved</span>()) System.out.<span class="fn">println</span>(<span class="str">"- "</span> + change.<span class="fn">getElementRemoved</span>());
+});
+tags.<span class="fn">add</span>(<span class="str">"java"</span>);  <span class="cmt">// fires: + java</span>
+tags.<span class="fn">add</span>(<span class="str">"java"</span>);  <span class="cmt">// no event — already present</span></pre>
+    </div>
+</div>

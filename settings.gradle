@@ -1,0 +1,10 @@
+rootProject.name = "jux-toolkit"
+
+include(
+        'jux-base',
+        'jux-core',
+        'jux-dom',
+        'jux-net',
+        'jux-ui',
+        'demo',
+)

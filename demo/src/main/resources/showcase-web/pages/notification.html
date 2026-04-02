@@ -1,0 +1,131 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">OS Notifications</h1>
+            <p class="text-gray-500 mt-1">Native desktop notifications with icons and urgency levels</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Basic Notifications -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Notification Types</h2>
+        <p class="text-sm text-gray-500 mb-4">Send native OS notifications with different urgency levels. On Linux, urgency maps to D-Bus urgency hints. On Windows, toast notifications are used.</p>
+        <div class="flex items-center gap-3 mb-4">
+            <button id="notif-info-btn" class="jux-btn jux-btn-accent">Information</button>
+            <button id="notif-warn-btn" class="jux-btn" style="border-color: rgba(251, 191, 36, 0.3); color: #fbbf24;">Warning</button>
+            <button id="notif-error-btn" class="jux-btn" style="border-color: rgba(248, 113, 113, 0.3); color: #f87171;">Error</button>
+            <div class="ml-4 flex items-center gap-2">
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input id="notif-sound-toggle" type="checkbox" class="sr-only peer">
+                    <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-violet-600 peer-checked:after:bg-white"></div>
+                </label>
+                <span class="text-sm text-gray-400">Sound</span>
+            </div>
+        </div>
+        <pre class="code-block"><span class="cmt">// Simple informational notification</span>
+<span class="type">Notification</span>.<span class="fn">builder</span>(<span class="str">"Title"</span>, <span class="str">"Body text"</span>)
+    .<span class="fn">show</span>();
+
+<span class="cmt">// Warning notification with sound</span>
+<span class="type">Notification</span>.<span class="fn">builder</span>(<span class="str">"Warning"</span>, <span class="str">"Something needs attention"</span>)
+    .<span class="fn">type</span>(<span class="type">NotificationType</span>.<span class="fn">WARNING</span>)
+    .<span class="fn">sound</span>(<span class="kw">true</span>)
+    .<span class="fn">show</span>();
+
+<span class="cmt">// Error notification</span>
+<span class="type">Notification</span>.<span class="fn">builder</span>(<span class="str">"Error"</span>, <span class="str">"Something went wrong"</span>)
+    .<span class="fn">type</span>(<span class="type">NotificationType</span>.<span class="fn">ERROR</span>)
+    .<span class="fn">show</span>();</pre>
+    </div>
+
+    <!-- Notification with Icon -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Notification with Icon</h2>
+        <p class="text-sm text-gray-500 mb-4">Notifications can include a custom icon loaded from classpath resources via <code class="text-violet-400">Image.of()</code>. The icon bytes are passed to the native layer which writes them to a temp file for the notification backend.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="notif-icon-btn" class="jux-btn jux-btn-accent">Send with Icon</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// Notification with custom icon</span>
+<span class="type">Notification</span>.<span class="fn">builder</span>(<span class="str">"Download Complete"</span>, <span class="str">"report.pdf saved"</span>)
+    .<span class="fn">icon</span>(<span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/app.png"</span>))
+    .<span class="fn">show</span>();
+
+<span class="cmt">// Error with icon</span>
+<span class="type">Notification</span>.<span class="fn">builder</span>(<span class="str">"Build Failed"</span>, <span class="str">"See console for details"</span>)
+    .<span class="fn">type</span>(<span class="type">NotificationType</span>.<span class="fn">ERROR</span>)
+    .<span class="fn">icon</span>(<span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/error.png"</span>))
+    .<span class="fn">show</span>();</pre>
+    </div>
+
+    <!-- NotificationType Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">NotificationType Enum</h2>
+        <p class="text-sm text-gray-500 mb-3">Controls the urgency level and visual appearance of the notification on supported platforms.</p>
+        <div class="grid grid-cols-3 gap-3">
+            <div class="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30">
+                <div class="text-sm font-semibold text-blue-400 mb-1">INFORMATION</div>
+                <div class="text-xs text-gray-500">Default type. Low urgency, standard styling.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                <div class="text-sm font-semibold text-amber-400 mb-1">WARNING</div>
+                <div class="text-xs text-gray-500">Elevated priority. May display with warning styling.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                <div class="text-sm font-semibold text-red-400 mb-1">ERROR</div>
+                <div class="text-xs text-gray-500">Critical urgency. May persist until dismissed.</div>
+            </div>
+        </div>
+        <pre class="code-block mt-4"><span class="kw">public enum</span> <span class="type">NotificationType</span> {
+    <span class="fn">INFORMATION</span>(<span class="num">0</span>),  <span class="cmt">// Low urgency (default)</span>
+    <span class="fn">WARNING</span>(<span class="num">1</span>),      <span class="cmt">// Normal urgency</span>
+    <span class="fn">ERROR</span>(<span class="num">2</span>);        <span class="cmt">// Critical urgency</span>
+}</pre>
+    </div>
+
+    <!-- Platform Notes -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Platform Notes</h2>
+        <div class="space-y-3">
+            <div class="p-3 rounded-lg bg-violet-500/10 border border-violet-500/30">
+                <div class="flex items-start gap-2">
+                    <i class="fa-brands fa-windows text-violet-400 mt-0.5" style="font-size:14px;width:16px;text-align:center"></i>
+                    <div>
+                        <div class="text-sm font-semibold text-violet-400">Windows</div>
+                        <div class="text-xs text-gray-500">Uses WinRT toast notifications. Icons are displayed in the notification. Urgency levels are not visually differentiated.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 rounded-lg bg-gray-500/10 border border-gray-500/30">
+                <div class="flex items-start gap-2">
+                    <i class="fa-brands fa-apple text-gray-400 mt-0.5" style="font-size:14px;width:16px;text-align:center"></i>
+                    <div>
+                        <div class="text-sm font-semibold text-gray-400">macOS</div>
+                        <div class="text-xs text-gray-500">Uses Notification Center. Custom icons may be displayed depending on OS version and permissions.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 rounded-lg bg-orange-500/10 border border-orange-500/30">
+                <div class="flex items-start gap-2">
+                    <i class="fa-brands fa-linux text-orange-400 mt-0.5" style="font-size:14px;width:16px;text-align:center"></i>
+                    <div>
+                        <div class="text-sm font-semibold text-orange-400">Linux</div>
+                        <div class="text-xs text-gray-500">Uses D-Bus / libnotify. Full urgency level support. Icons are passed as file paths to the notification daemon.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="notif-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="notif-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — click buttons to send OS notifications</span></div>
+        </div>
+    </div>
+</div>

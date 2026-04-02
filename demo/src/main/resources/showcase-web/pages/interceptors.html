@@ -1,0 +1,323 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Request & Response Interceptors</h1>
+            <span class="tag badge-net">jux-net</span>
+        </div>
+        <p class="text-gray-500 mt-1">Intercept, inspect, modify, and control webview HTTP traffic with RequestInterceptor, ResponseInterceptor, and RequestDecision</p>
+    </div>
+
+    <!-- Request Lifecycle Flow -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Request Lifecycle Flow</h2>
+        <div class="flex items-center gap-3 flex-wrap text-xs font-mono">
+            <div id="flow-step-request" class="px-3 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 transition-opacity">
+                <span class="text-pink-400">Request</span>
+            </div>
+            <span class="text-gray-600">&rarr;</span>
+            <div id="flow-step-interceptor" class="px-3 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 transition-opacity">
+                <span class="text-violet-400">RequestInterceptor</span>
+            </div>
+            <span class="text-gray-600">&rarr;</span>
+            <div id="flow-step-decision" class="px-3 py-2 rounded-lg bg-gray-800 border border-pink-800/40 text-gray-300 transition-opacity">
+                <span class="text-pink-400">Decision</span>
+                <span id="flow-decision-label" class="text-gray-500 ml-1 text-[10px]">Proceed</span>
+            </div>
+            <span class="text-gray-600">&rarr;</span>
+            <div id="flow-step-network" class="px-3 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 transition-opacity opacity-40">
+                <span class="text-cyan-400">Network</span>
+            </div>
+            <span class="text-gray-600">&rarr;</span>
+            <div id="flow-step-response" class="px-3 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 transition-opacity opacity-40">
+                <span class="text-green-400">ResponseInterceptor</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- RequestDecision Variants -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">RequestDecision (sealed interface)</h2>
+        <p class="text-gray-500 text-sm mb-4">Each RequestInterceptor returns one of four decisions. Click a card to select it for the simulation below.</p>
+        <div class="grid grid-cols-2 gap-4">
+            <!-- Proceed -->
+            <div id="card-proceed" class="decision-card ring-2 ring-pink-500/60 cursor-pointer rounded-lg bg-gray-900/50 border border-gray-800 p-4 hover:border-gray-700 transition-all">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-green-400 text-lg">&#10003;</span>
+                    <span class="font-mono text-sm text-green-400">Proceed</span>
+                </div>
+                <p class="text-gray-500 text-xs">Continue with the (possibly modified) request. Headers, body, or URI may have been changed by the interceptor.</p>
+                <pre class="code-block mt-2 text-[11px]">request.<span class="fn">setHeader</span>(<span class="str">"Auth"</span>, token);
+<span class="kw">return</span> <span class="type">RequestDecision</span>.<span class="fn">proceed</span>(request);</pre>
+            </div>
+            <!-- Block -->
+            <div id="card-block" class="decision-card cursor-pointer rounded-lg bg-gray-900/50 border border-gray-800 p-4 hover:border-gray-700 transition-all">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-red-400 text-lg">&#10007;</span>
+                    <span class="font-mono text-sm text-red-400">Block</span>
+                </div>
+                <p class="text-gray-500 text-xs">Block the request entirely. No network call is made. The webview receives an empty/error response.</p>
+                <pre class="code-block mt-2 text-[11px]"><span class="kw">return</span> <span class="type">RequestDecision</span>.<span class="fn">block</span>(
+    <span class="str">"Tracking blocked"</span>);</pre>
+            </div>
+            <!-- Redirect -->
+            <div id="card-redirect" class="decision-card cursor-pointer rounded-lg bg-gray-900/50 border border-gray-800 p-4 hover:border-gray-700 transition-all">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-violet-400 text-lg">&#8618;</span>
+                    <span class="font-mono text-sm text-violet-400">Redirect</span>
+                </div>
+                <p class="text-gray-500 text-xs">Redirect to a different URL transparently. The webview does not know the redirect happened.</p>
+                <pre class="code-block mt-2 text-[11px]"><span class="kw">return</span> <span class="type">RequestDecision</span>.<span class="fn">redirect</span>(
+    <span class="type">URI</span>.<span class="fn">create</span>(<span class="str">"https://new.api/v2"</span>));</pre>
+            </div>
+            <!-- MockResponse -->
+            <div id="card-mock" class="decision-card cursor-pointer rounded-lg bg-gray-900/50 border border-gray-800 p-4 hover:border-gray-700 transition-all">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-cyan-400 text-lg">&#9889;</span>
+                    <span class="font-mono text-sm text-cyan-400">MockResponse</span>
+                </div>
+                <p class="text-gray-500 text-xs">Return a custom response without any network call. Useful for dev mocking, offline mode, or API stubs.</p>
+                <pre class="code-block mt-2 text-[11px]"><span class="kw">return</span> <span class="type">RequestDecision</span>.<span class="fn">mockJson</span>(
+    200, <span class="str">"{\"status\":\"ok\"}"</span>);</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Simulation -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Simulate Interceptor Pipeline</h2>
+        <div class="flex gap-3 items-center mb-4">
+            <input id="sim-url-input" type="text" class="jux-input flex-1" placeholder="https://api.example.com/data" value="https://api.example.com/data" />
+            <button id="btn-simulate" class="jux-btn jux-btn-accent">Simulate</button>
+        </div>
+        <div class="flex gap-3 mb-4">
+            <button id="btn-decide-proceed" class="jux-btn jux-btn-sm">Proceed</button>
+            <button id="btn-decide-block" class="jux-btn jux-btn-sm">Block</button>
+            <button id="btn-decide-redirect" class="jux-btn jux-btn-sm">Redirect</button>
+            <button id="btn-decide-mock" class="jux-btn jux-btn-sm">MockResponse</button>
+        </div>
+        <!-- Simulation Result -->
+        <div class="rounded-lg bg-gray-900/50 border border-gray-800 p-4">
+            <div class="flex items-center gap-3 mb-2">
+                <span class="text-gray-400 text-sm">Result:</span>
+                <span id="sim-result-status" class="font-mono text-sm text-gray-600">Run a simulation</span>
+            </div>
+            <p id="sim-result-detail" class="text-gray-500 text-xs">Click "Simulate" to see the interceptor pipeline in action.</p>
+        </div>
+    </div>
+
+    <!-- RequestInterceptor API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">RequestInterceptor</h2>
+        <pre class="code-block"><span class="ann">@FunctionalInterface</span>
+<span class="kw">public interface</span> <span class="type">RequestInterceptor</span> {
+    <span class="type">RequestDecision</span> <span class="fn">intercept</span>(<span class="type">InterceptedRequest</span> request);
+
+    <span class="cmt">// Filter helpers — compose fluently</span>
+    <span class="kw">default</span> <span class="type">RequestInterceptor</span> <span class="fn">forUrl</span>(<span class="type">String</span> urlPattern);
+    <span class="kw">default</span> <span class="type">RequestInterceptor</span> <span class="fn">forMethod</span>(<span class="type">String</span> method);
+    <span class="kw">default</span> <span class="type">RequestInterceptor</span> <span class="fn">forResourceTypes</span>(<span class="type">String</span>... types);
+}
+
+<span class="cmt">// Example: inject auth header for API calls</span>
+chain.<span class="fn">addRequestInterceptor</span>(<span class="str">"auth"</span>, request -> {
+    request.<span class="fn">setHeader</span>(<span class="str">"Authorization"</span>, <span class="str">"Bearer "</span> + getToken());
+    <span class="kw">return</span> <span class="type">RequestDecision</span>.<span class="fn">proceed</span>(request);
+});
+
+<span class="cmt">// Example: block tracking domains</span>
+chain.<span class="fn">addRequestInterceptor</span>(request -> {
+    <span class="kw">if</span> (request.<span class="fn">getUri</span>().<span class="fn">getHost</span>().<span class="fn">contains</span>(<span class="str">"tracking"</span>)) {
+        <span class="kw">return</span> <span class="type">RequestDecision</span>.<span class="fn">block</span>(<span class="str">"Tracking blocked"</span>);
+    }
+    <span class="kw">return</span> <span class="type">RequestDecision</span>.<span class="fn">proceed</span>(request);
+});</pre>
+    </div>
+
+    <!-- InterceptedRequest API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">InterceptedRequest API</h2>
+        <table class="jux-table">
+            <thead>
+                <tr><th>Method</th><th>Returns</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getUri()</td>
+                    <td class="font-mono text-gray-400 text-xs">URI</td>
+                    <td class="text-gray-400 text-xs">The request URI</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">setUri(URI)</td>
+                    <td class="font-mono text-gray-400 text-xs">this</td>
+                    <td class="text-gray-400 text-xs">Change the request URI (fluent)</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getMethod()</td>
+                    <td class="font-mono text-gray-400 text-xs">String</td>
+                    <td class="text-gray-400 text-xs">HTTP method (GET, POST, etc.)</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">setHeader(name, value)</td>
+                    <td class="font-mono text-gray-400 text-xs">this</td>
+                    <td class="text-gray-400 text-xs">Set or overwrite a request header</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">removeHeader(name)</td>
+                    <td class="font-mono text-gray-400 text-xs">this</td>
+                    <td class="text-gray-400 text-xs">Remove a header by name</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getBody()</td>
+                    <td class="font-mono text-gray-400 text-xs">Optional&lt;byte[]&gt;</td>
+                    <td class="text-gray-400 text-xs">Request body (empty for GET)</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getResourceType()</td>
+                    <td class="font-mono text-gray-400 text-xs">String</td>
+                    <td class="text-gray-400 text-xs">Resource type: document, script, xhr, image, etc.</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">isNavigationRequest()</td>
+                    <td class="font-mono text-gray-400 text-xs">boolean</td>
+                    <td class="text-gray-400 text-xs">True for page loads, false for fetch/XHR</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">isMainFrame()</td>
+                    <td class="font-mono text-gray-400 text-xs">boolean</td>
+                    <td class="text-gray-400 text-xs">True for main frame, false for iframes</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ResponseInterceptor API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">ResponseInterceptor</h2>
+        <pre class="code-block"><span class="ann">@FunctionalInterface</span>
+<span class="kw">public interface</span> <span class="type">ResponseInterceptor</span> {
+    <span class="type">InterceptedResponse</span> <span class="fn">intercept</span>(<span class="type">InterceptedResponse</span> response);
+
+    <span class="cmt">// Filter helpers</span>
+    <span class="kw">default</span> <span class="type">ResponseInterceptor</span> <span class="fn">forStatus</span>(<span class="kw">int</span>... statusCodes);
+    <span class="kw">default</span> <span class="type">ResponseInterceptor</span> <span class="fn">forMimeType</span>(<span class="type">String</span> mimePattern);
+}
+
+<span class="cmt">// Example: inject CORS headers on all responses</span>
+chain.<span class="fn">addResponseInterceptor</span>(response -> {
+    response.<span class="fn">setHeader</span>(<span class="str">"Access-Control-Allow-Origin"</span>, <span class="str">"*"</span>);
+    <span class="kw">return</span> response;
+});
+
+<span class="cmt">// Example: transform JSON responses</span>
+chain.<span class="fn">addResponseInterceptor</span>((response -> {
+    <span class="kw">if</span> (response.<span class="fn">getMimeType</span>().<span class="fn">contains</span>(<span class="str">"json"</span>)) {
+        <span class="type">String</span> body = response.<span class="fn">getBodyAsString</span>();
+        response.<span class="fn">setBodyAsString</span>(<span class="fn">transform</span>(body));
+    }
+    <span class="kw">return</span> response;
+}).<span class="fn">forStatus</span>(200));</pre>
+    </div>
+
+    <!-- InterceptedResponse API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">InterceptedResponse API</h2>
+        <table class="jux-table">
+            <thead>
+                <tr><th>Method</th><th>Returns</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getStatusCode()</td>
+                    <td class="font-mono text-gray-400 text-xs">int</td>
+                    <td class="text-gray-400 text-xs">HTTP status code (200, 404, 500, etc.)</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">setStatusCode(int)</td>
+                    <td class="font-mono text-gray-400 text-xs">this</td>
+                    <td class="text-gray-400 text-xs">Change the status code</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getHeaders()</td>
+                    <td class="font-mono text-gray-400 text-xs">Map</td>
+                    <td class="text-gray-400 text-xs">Unmodifiable view of response headers</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">setHeader(name, value)</td>
+                    <td class="font-mono text-gray-400 text-xs">this</td>
+                    <td class="text-gray-400 text-xs">Set or overwrite a response header</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getBodyAsString()</td>
+                    <td class="font-mono text-gray-400 text-xs">String</td>
+                    <td class="text-gray-400 text-xs">Response body as UTF-8 string</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">setBodyAsString(String)</td>
+                    <td class="font-mono text-gray-400 text-xs">this</td>
+                    <td class="text-gray-400 text-xs">Replace the body with a UTF-8 string</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getMimeType()</td>
+                    <td class="font-mono text-gray-400 text-xs">String</td>
+                    <td class="text-gray-400 text-xs">MIME type from Content-Type header</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getRequest()</td>
+                    <td class="font-mono text-gray-400 text-xs">InterceptedRequest</td>
+                    <td class="text-gray-400 text-xs">The original request that produced this response</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">isFromCache()</td>
+                    <td class="font-mono text-gray-400 text-xs">boolean</td>
+                    <td class="text-gray-400 text-xs">True if served from cache</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-pink-400 text-xs">getResponseTimeMs()</td>
+                    <td class="font-mono text-gray-400 text-xs">long</td>
+                    <td class="text-gray-400 text-xs">Total response time in milliseconds</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- NetworkInterceptorChain API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">NetworkInterceptorChain</h2>
+        <pre class="code-block"><span class="type">NetworkInterceptorChain</span> chain = window.<span class="fn">getNetworkInterceptorChain</span>();
+
+<span class="cmt">// Register named interceptors</span>
+chain.<span class="fn">addRequestInterceptor</span>(<span class="str">"auth"</span>, request -> { ... });
+chain.<span class="fn">addResponseInterceptor</span>(<span class="str">"cors"</span>, response -> { ... });
+
+<span class="cmt">// Remove by name</span>
+chain.<span class="fn">removeRequestInterceptor</span>(<span class="str">"auth"</span>);
+
+<span class="cmt">// Management</span>
+chain.<span class="fn">clearRequestInterceptors</span>();
+chain.<span class="fn">clearResponseInterceptors</span>();
+chain.<span class="fn">clearAll</span>();
+
+<span class="cmt">// Enable / disable</span>
+chain.<span class="fn">setEnabled</span>(<span class="kw">false</span>);  <span class="cmt">// bypass all interceptors</span>
+chain.<span class="fn">setLoggingEnabled</span>(<span class="kw">true</span>); <span class="cmt">// debug logging</span>
+
+<span class="cmt">// Counts</span>
+<span class="kw">int</span> reqCount = chain.<span class="fn">requestInterceptorCount</span>();
+<span class="kw">int</span> resCount = chain.<span class="fn">responseInterceptorCount</span>();
+
+<span class="cmt">// Event monitoring</span>
+chain.<span class="fn">addNetworkEventListener</span>(event -> { ... });</pre>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Simulation Log</h2>
+            <button id="btn-clear-int-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="int-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> Interceptors page mounted — select a decision and simulate</div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,175 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">POJO Databind</h1>
+            <p class="text-gray-500 mt-1">Automatic POJO serialization &amp; deserialization — Java-first, no manual JSON</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Overview -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">How It Works</h2>
+        <div class="flex items-center justify-center gap-3 mb-4">
+            <div class="px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-center">
+                <div class="text-sm font-semibold text-amber-400">JavaScript</div>
+                <div class="text-[10px] text-gray-500 mt-1">{ name, age }</div>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1">
+                    <svg class="w-5 h-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    <span class="text-[10px] text-emerald-500">auto</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="text-[10px] text-cyan-500">auto</span>
+                    <svg class="w-5 h-5 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M11 17l-5-5m0 0l5-5m-5 5h12"/></svg>
+                </div>
+            </div>
+            <div class="px-4 py-3 rounded-lg bg-violet-500/10 border border-violet-500/30 text-center">
+                <div class="text-sm font-semibold text-violet-400">Java POJO</div>
+                <div class="text-[10px] text-gray-500 mt-1">User.class</div>
+            </div>
+        </div>
+        <p class="text-xs text-gray-400 mb-3">The bridge loads automatically. Jackson Databind handles serialization internally. You write Java — the framework does the rest.</p>
+        <pre class="code-block"><span class="cmt">// Plain POJO — no annotations, no setup</span>
+<span class="kw">public class</span> <span class="type">User</span> {
+    <span class="kw">private</span> <span class="type">String</span> name;
+    <span class="kw">private int</span> age;
+    <span class="cmt">// getters &amp; setters</span>
+}
+
+<span class="cmt">// Register handler — POJO deserialized automatically</span>
+window.<span class="fn">command</span>(<span class="str">"create-user"</span>, msg -> {
+    <span class="type">User</span> user = msg.<span class="fn">as</span>(<span class="type">User</span>.<span class="kw">class</span>);  <span class="cmt">// JSON &rarr; POJO</span>
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">ok</span>(user);        <span class="cmt">// POJO &rarr; JSON</span>
+});
+
+<span class="cmt">// Typed messaging — receive POJOs directly</span>
+window.<span class="fn">on</span>(<span class="str">"channel"</span>, <span class="type">User</span>.<span class="kw">class</span>, user -> {
+    System.out.<span class="fn">println</span>(user.<span class="fn">getName</span>());
+});</pre>
+    </div>
+
+    <!-- Demo 1: JS -> Java POJO (command round-trip) -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">JS &rarr; Java POJO</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">msg.as(Class)</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Click triggers <code class="text-violet-400">__jux.invoke()</code> from JS. Java handler uses <code class="text-violet-400">msg.as(User.class)</code> to auto-deserialize, adds a greeting, returns the POJO.</p>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+            <input id="db-name-input" type="text" class="jux-input" value="Alice" placeholder="Name" />
+            <input id="db-age-input" type="number" class="jux-input" value="30" placeholder="Age" />
+        </div>
+        <button id="db-js-to-java-btn" class="jux-btn jux-btn-accent mb-3">Send to Java</button>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">Java returned:</span>
+            <span id="db-js-to-java-result" class="text-sm font-mono text-gray-600 ml-2">Waiting...</span>
+        </div>
+    </div>
+
+    <!-- Demo 2: Java -> JS (Java creates POJO, sends to JS) -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Java POJO &rarr; JS</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">IpcResponse.ok(pojo)</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Java creates an <code class="text-violet-400">Order</code> with nested <code class="text-violet-400">User</code> and item list, returns it. JS receives a fully-formed object.</p>
+        <button id="db-java-to-js-btn" class="jux-btn jux-btn-accent mb-3">Request Order from Java</button>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">Received:</span>
+            <pre id="db-java-to-js-result" class="text-sm font-mono text-gray-600 mt-1 whitespace-pre-wrap">Waiting...</pre>
+        </div>
+    </div>
+
+    <!-- Demo 3: Typed messaging (window.on with Class) -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Typed Messaging</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">window.on(ch, Class, handler)</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Java handler registered with <code class="text-violet-400">window.on("ch", User.class, user -> ...)</code>. Receives a typed POJO, not raw JSON. Click sends from Java side, Java typed handler processes, sends back enriched POJO.</p>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+            <input id="db-msg-name" type="text" class="jux-input" value="Bob" placeholder="Name" />
+            <input id="db-msg-age" type="number" class="jux-input" value="25" placeholder="Age" />
+        </div>
+        <button id="db-msg-send-btn" class="jux-btn jux-btn-accent mb-3">Send via Typed Messaging</button>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">Java processed:</span>
+            <span id="db-msg-result" class="text-sm font-mono text-gray-600 ml-2">Waiting...</span>
+        </div>
+    </div>
+
+    <!-- Demo 4: Record round-trip -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Java Record Round-Trip</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">record Point(x, y)</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Java deserializes into <code class="text-violet-400">record Point(double x, double y)</code>, computes distance, returns result. All from Java click handler.</p>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+            <input id="db-point-x" type="number" class="jux-input" value="3.0" placeholder="X" step="0.1" />
+            <input id="db-point-y" type="number" class="jux-input" value="4.0" placeholder="Y" step="0.1" />
+        </div>
+        <button id="db-point-btn" class="jux-btn jux-btn-accent mb-3">Compute Distance</button>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">Result:</span>
+            <span id="db-point-result" class="text-sm font-mono text-gray-600 ml-2">Waiting...</span>
+        </div>
+    </div>
+
+    <!-- API Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Databind API</h2>
+        <div class="overflow-hidden rounded-lg border border-gray-800">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-900/60">
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Method</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Direction</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">msg.as(Class)</td>
+                        <td class="px-4 py-2 text-emerald-400">JS &rarr; Java</td>
+                        <td class="px-4 py-2 text-gray-400">Deserialize entire payload to a POJO</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">msg.as(TypeReference)</td>
+                        <td class="px-4 py-2 text-emerald-400">JS &rarr; Java</td>
+                        <td class="px-4 py-2 text-gray-400">Deserialize to generic type (List&lt;User&gt;)</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">IpcResponse.ok(pojo)</td>
+                        <td class="px-4 py-2 text-cyan-400">Java &rarr; JS</td>
+                        <td class="px-4 py-2 text-gray-400">Serialize POJO as response</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">window.send(ch, pojo)</td>
+                        <td class="px-4 py-2 text-cyan-400">Java &rarr; JS</td>
+                        <td class="px-4 py-2 text-gray-400">Send POJO as fire-and-forget message</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">window.on(ch, Class, h)</td>
+                        <td class="px-4 py-2 text-emerald-400">JS &rarr; Java</td>
+                        <td class="px-4 py-2 text-gray-400">Receive messages as typed POJOs</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="db-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="db-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — all handlers registered in Java</span></div>
+        </div>
+    </div>
+</div>

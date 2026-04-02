@@ -1,0 +1,112 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">DomTransaction</h1>
+            <span class="tag badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500 mt-1">Batched DOM writes — queue mutations, flush once, compare performance</p>
+    </div>
+
+    <!-- How It Works -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">How It Works</h2>
+        <p class="text-sm text-gray-500 mb-4">
+            A <code class="text-cyan-400">DomTransaction</code> queues all DOM mutations (setInnerText, setStyle, addClass, etc.)
+            and applies them in a single batch when <code class="text-cyan-400">flush()</code> is called. This reduces round-trips
+            to the webview engine and can significantly improve performance for bulk updates.
+        </p>
+        <pre class="code-block"><span class="type">DomTransaction</span> tx = document.<span class="fn">transaction</span>();
+
+<span class="cmt">// Queue mutations — nothing happens yet</span>
+tx.<span class="fn">byId</span>(<span class="str">"title"</span>).<span class="fn">setInnerText</span>(<span class="str">"Hello"</span>);
+tx.<span class="fn">byId</span>(<span class="str">"subtitle"</span>).<span class="fn">addClass</span>(<span class="str">"active"</span>);
+tx.<span class="fn">element</span>(<span class="str">".item"</span>).<span class="fn">setStyle</span>(<span class="str">"color"</span>, <span class="str">"red"</span>);
+
+<span class="kw">int</span> pending = tx.<span class="fn">pendingCount</span>();  <span class="cmt">// 3 mutations queued</span>
+tx.<span class="fn">flush</span>();                       <span class="cmt">// all applied at once</span></pre>
+    </div>
+
+    <!-- Controls -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Performance Comparison</h2>
+        <div class="flex flex-wrap gap-3 mb-4">
+            <button id="btn-create-elements" class="jux-btn jux-btn-accent">Create 20 Elements</button>
+            <button id="btn-update-individual" class="jux-btn">Update Individually</button>
+            <button id="btn-update-transaction" class="jux-btn jux-btn-accent">Update via Transaction</button>
+            <button id="btn-batch-attrs" class="jux-btn">Batch Attributes</button>
+            <button id="btn-reset-tx" class="jux-btn jux-btn-sm">Reset</button>
+        </div>
+
+        <!-- Timing Display -->
+        <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="p-3 rounded-lg bg-gray-900/50 border border-gray-800 text-center">
+                <div class="text-xs text-gray-500 mb-1">Individual</div>
+                <div id="time-individual" class="text-lg font-mono text-violet-400">--</div>
+            </div>
+            <div class="p-3 rounded-lg bg-gray-900/50 border border-gray-800 text-center">
+                <div class="text-xs text-gray-500 mb-1">Transaction</div>
+                <div id="time-transaction" class="text-lg font-mono text-cyan-400">--</div>
+            </div>
+            <div class="p-3 rounded-lg bg-gray-900/50 border border-gray-800 text-center">
+                <div class="text-xs text-gray-500 mb-1">Pending Count</div>
+                <div id="pending-count" class="text-lg font-mono text-amber-400">--</div>
+            </div>
+        </div>
+
+        <!-- Element Grid -->
+        <div id="tx-grid" class="grid grid-cols-5 gap-2 min-h-[60px]">
+            <div class="col-span-5 text-center text-gray-600 text-xs italic py-4">
+                Click "Create 20 Elements" to start
+            </div>
+        </div>
+    </div>
+
+    <!-- API Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">API Reference</h2>
+        <table class="jux-table">
+            <thead>
+                <tr><th>Method</th><th>Return</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">document.transaction()</td>
+                    <td class="text-cyan-400 text-xs">DomTransaction</td>
+                    <td class="text-gray-400 text-xs">Creates a new batched transaction</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">tx.element(selector)</td>
+                    <td class="text-cyan-400 text-xs">Element</td>
+                    <td class="text-gray-400 text-xs">Returns a transactional element proxy for CSS selector</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">tx.byId(id)</td>
+                    <td class="text-cyan-400 text-xs">Element</td>
+                    <td class="text-gray-400 text-xs">Returns a transactional element proxy by ID</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">tx.flush()</td>
+                    <td class="text-cyan-400 text-xs">void</td>
+                    <td class="text-gray-400 text-xs">Applies all queued mutations in a single batch</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">tx.pendingCount()</td>
+                    <td class="text-cyan-400 text-xs">int</td>
+                    <td class="text-gray-400 text-xs">Number of mutations currently queued</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Output Log</h2>
+            <button id="btn-clear-tx-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="tx-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> DomTransaction page mounted</div>
+        </div>
+    </div>
+</div>

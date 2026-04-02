@@ -1,0 +1,215 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">IPC &amp; JS Bridge</h1>
+            <p class="text-gray-500 mt-1">Bidirectional communication: JS invoke() to Java, Java emit() to JS</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- IPC Overview -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Communication Flow</h2>
+        <div class="flex items-center justify-center gap-3 mb-4">
+            <div class="px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-center">
+                <div class="text-sm font-semibold text-amber-400">JavaScript</div>
+                <div class="text-[10px] text-gray-500 mt-1">__jux.invoke()</div>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1">
+                    <svg class="w-5 h-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    <span class="text-[10px] text-emerald-500">invoke</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="text-[10px] text-cyan-500">emit</span>
+                    <svg class="w-5 h-5 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M11 17l-5-5m0 0l5-5m-5 5h12"/></svg>
+                </div>
+            </div>
+            <div class="px-4 py-3 rounded-lg bg-violet-500/10 border border-violet-500/30 text-center">
+                <div class="text-sm font-semibold text-violet-400">Java</div>
+                <div class="text-[10px] text-gray-500 mt-1">CommandHandler</div>
+            </div>
+        </div>
+        <pre class="code-block"><span class="cmt">// JS -&gt; Java (request/response)</span>
+<span class="kw">const</span> result = <span class="kw">await</span> __jux.<span class="fn">invoke</span>(<span class="str">'greet'</span>, { name: <span class="str">'World'</span> });
+
+<span class="cmt">// Java -&gt; JS (push/event)</span>
+__jux.<span class="fn">listen</span>(<span class="str">'data-ready'</span>, (data) => { <span class="cmt">/* handle */</span> });</pre>
+    </div>
+
+    <!-- Echo Demo (JS -> Java -> JS) -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Echo Demo</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">JS &rarr; Java &rarr; JS</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Sends a message via <code class="text-violet-400">__jux.invoke('showcase-echo', {...})</code> and displays the Java response.</p>
+        <div class="flex gap-3 mb-3">
+            <input id="ipc-echo-input" type="text" class="jux-input flex-1" value="Hello from IPC!" placeholder="Message to echo..." />
+            <button id="ipc-echo-btn" class="jux-btn jux-btn-accent">Send Echo</button>
+        </div>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">Result:</span>
+            <span id="ipc-echo-result" class="text-sm font-mono text-gray-600 ml-2">Waiting for echo...</span>
+        </div>
+    </div>
+
+    <!-- Emit Demo (Java -> JS) -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Emit Demo</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">Java &rarr; JS</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Triggers a Java-side emit via <code class="text-violet-400">window.emit("showcase-pushed", ...)</code>. A JS listener displays the received data.</p>
+        <div class="flex gap-3 mb-3">
+            <input id="ipc-emit-input" type="text" class="jux-input flex-1" value="Push from Java!" placeholder="Data to push..." />
+            <button id="ipc-emit-btn" class="jux-btn jux-btn-accent">Trigger Emit</button>
+        </div>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">Received:</span>
+            <span id="ipc-emit-result" class="text-sm font-mono text-gray-600 ml-2">Listening for push events...</span>
+        </div>
+    </div>
+
+    <!-- CommandHandler Registration -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Registering Commands (Java)</h2>
+        <pre class="code-block"><span class="cmt">// Register a command handler on the window</span>
+window.<span class="fn">command</span>(<span class="str">"greet"</span>, msg -> {
+    <span class="type">String</span> name = msg.<span class="fn">get</span>(<span class="str">"name"</span>, <span class="type">String</span>.<span class="kw">class</span>);
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">ok</span>(<span class="type">Json</span>.<span class="fn">object</span>()
+        .<span class="fn">add</span>(<span class="str">"greeting"</span>, <span class="str">"Hello, "</span> + name + <span class="str">"!"</span>)
+        .<span class="fn">toString</span>());
+});
+
+<span class="cmt">// All handlers run on virtual threads — safe to block!</span>
+window.<span class="fn">command</span>(<span class="str">"load-data"</span>, msg -> {
+    <span class="type">List</span>&lt;<span class="type">Row</span>&gt; rows = database.<span class="fn">query</span>(<span class="str">"SELECT * FROM items"</span>); <span class="cmt">// blocking OK</span>
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">ok</span>(<span class="type">Json</span>.<span class="fn">serialize</span>(rows));
+});</pre>
+    </div>
+
+    <!-- InvokeMessage API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">InvokeMessage API</h2>
+        <div class="overflow-hidden rounded-lg border border-gray-800">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-900/60">
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Method</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Return</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">command()</td>
+                        <td class="px-4 py-2 text-gray-500">String</td>
+                        <td class="px-4 py-2 text-gray-400">The command name that was invoked</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">rawJson()</td>
+                        <td class="px-4 py-2 text-gray-500">String</td>
+                        <td class="px-4 py-2 text-gray-400">The full JSON payload as a raw string</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">get(key, type)</td>
+                        <td class="px-4 py-2 text-gray-500">T</td>
+                        <td class="px-4 py-2 text-gray-400">Extract a typed value (throws if missing)</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">getOptional(key, type)</td>
+                        <td class="px-4 py-2 text-gray-500">Optional&lt;T&gt;</td>
+                        <td class="px-4 py-2 text-gray-400">Extract a typed value (empty if missing)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <pre class="code-block mt-4"><span class="cmt">// InvokeMessage usage inside a CommandHandler</span>
+window.<span class="fn">command</span>(<span class="str">"search"</span>, msg -> {
+    <span class="type">String</span> cmd = msg.<span class="fn">command</span>();                    <span class="cmt">// "search"</span>
+    <span class="type">String</span> raw = msg.<span class="fn">rawJson</span>();                    <span class="cmt">// full JSON</span>
+    <span class="type">String</span> query = msg.<span class="fn">get</span>(<span class="str">"query"</span>, <span class="type">String</span>.<span class="kw">class</span>);  <span class="cmt">// required</span>
+    <span class="type">Optional</span>&lt;<span class="type">Integer</span>&gt; limit = msg.<span class="fn">getOptional</span>(<span class="str">"limit"</span>, <span class="type">Integer</span>.<span class="kw">class</span>);
+    <span class="kw">int</span> max = limit.<span class="fn">orElse</span>(50);
+    <span class="cmt">// ...</span>
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">ok</span>(results);
+});</pre>
+    </div>
+
+    <!-- IpcResponse API -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">IpcResponse — Sealed Ok/Err</h2>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                <div class="text-sm font-semibold text-emerald-400 mb-2">IpcResponse.Ok</div>
+                <div class="space-y-1 text-xs text-gray-400">
+                    <div><code class="text-violet-400">IpcResponse.ok(jsonString)</code> — auto-serialized</div>
+                    <div><code class="text-violet-400">IpcResponse.Ok.raw(json)</code> — pre-serialized JSON</div>
+                    <div><code class="text-violet-400">IpcResponse.OK_JSON</code> — reusable empty success</div>
+                </div>
+            </div>
+            <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                <div class="text-sm font-semibold text-red-400 mb-2">IpcResponse.Err</div>
+                <div class="space-y-1 text-xs text-gray-400">
+                    <div><code class="text-violet-400">IpcResponse.error(message)</code> — error with message</div>
+                    <div>JS side receives a rejected Promise</div>
+                </div>
+            </div>
+        </div>
+        <pre class="code-block"><span class="cmt">// Success — serialize an object to JSON</span>
+<span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">ok</span>(<span class="type">Json</span>.<span class="fn">object</span>()
+    .<span class="fn">add</span>(<span class="str">"status"</span>, <span class="str">"success"</span>)
+    .<span class="fn">add</span>(<span class="str">"count"</span>, 42)
+    .<span class="fn">toString</span>());
+
+<span class="cmt">// Success — pre-formatted JSON string</span>
+<span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>.<span class="fn">raw</span>(<span class="type">IpcResponse</span>.OK_JSON.<span class="fn">toString</span>());
+
+<span class="cmt">// Error — JS Promise rejects with this message</span>
+<span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">error</span>(<span class="str">"User not found"</span>);
+
+<span class="cmt">// Pattern matching on sealed type</span>
+<span class="kw">switch</span> (response) {
+    <span class="kw">case</span> <span class="type">IpcResponse</span>.<span class="type">Ok</span>(var json) -> <span class="fn">sendToClient</span>(json);
+    <span class="kw">case</span> <span class="type">IpcResponse</span>.<span class="type">Err</span>(var msg)  -> <span class="fn">logError</span>(msg);
+}</pre>
+    </div>
+
+    <!-- JS API Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">JavaScript API (__jux)</h2>
+        <div class="overflow-hidden rounded-lg border border-gray-800">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-900/60">
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Function</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-amber-400">__jux.invoke(cmd, data)</td>
+                        <td class="px-4 py-2 text-gray-400">Send a command to Java. Returns a Promise with the response JSON string.</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-amber-400">__jux.listen(event, callback)</td>
+                        <td class="px-4 py-2 text-gray-400">Register a listener for events pushed from Java via window.emit().</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">IPC Activity Log</h2>
+            <button id="ipc-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="ipc-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — try the Echo or Emit demos</span></div>
+        </div>
+    </div>
+</div>

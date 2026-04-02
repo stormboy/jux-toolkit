@@ -1,0 +1,117 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Dialogs</h1>
+            <p class="text-gray-500 mt-1">Custom webview dialogs with typed results, plus native file and message dialogs</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Custom Dialog -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Custom Dialog&lt;T&gt;</h2>
+        <p class="text-sm text-gray-500 mb-4">A <code class="text-violet-400">Dialog&lt;T&gt;</code> creates its own native window with a webview. It extends <code class="text-violet-400">BaseWindow</code> and supports an optional owner, a typed result, and blocking <code class="text-violet-400">showAndWait()</code>.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="dlg-custom-btn" class="jux-btn jux-btn-accent">Open Custom Dialog</button>
+            <button id="dlg-chrome-btn" class="jux-btn">Custom Titlebar Dialog</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// Create a custom dialog with typed result</span>
+<span class="type">Dialog</span>&lt;<span class="type">String</span>&gt; dialog = <span class="kw">new</span> <span class="type">Dialog</span>&lt;&gt;(window);
+dialog.<span class="fn">setTitle</span>(<span class="str">"Enter Your Name"</span>);
+dialog.<span class="fn">setSize</span>(<span class="num">400</span>, <span class="num">200</span>);
+dialog.<span class="fn">loadHtml</span>(<span class="str">"&lt;html&gt;...&lt;/html&gt;"</span>);
+
+dialog.<span class="fn">command</span>(<span class="str">"submit"</span>, msg -> {
+    dialog.<span class="fn">setResult</span>(msg.<span class="fn">get</span>(<span class="str">"name"</span>, <span class="type">String</span>.<span class="kw">class</span>));
+    dialog.<span class="fn">close</span>();
+    <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">ok</span>();
+});
+
+<span class="type">Optional</span>&lt;<span class="type">String</span>&gt; name = dialog.<span class="fn">showAndWait</span>();
+name.<span class="fn">ifPresent</span>(n -> log(<span class="str">"User entered: "</span> + n));</pre>
+    </div>
+
+    <!-- File Dialogs -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">File Dialogs</h2>
+        <p class="text-sm text-gray-500 mb-4">Native file open and save dialogs via <code class="text-violet-400">FileDialogBuilder</code>. Configure title, default path, file type filters, and an owner window for modal behavior.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="dlg-open-btn" class="jux-btn jux-btn-accent">Open File</button>
+            <button id="dlg-save-btn" class="jux-btn">Save File</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// Open a file dialog with filters</span>
+<span class="type">Optional</span>&lt;<span class="type">Path</span>&gt; result = <span class="kw">new</span> <span class="type">FileDialogBuilder</span>()
+    .<span class="fn">title</span>(<span class="str">"Open Image"</span>)
+    .<span class="fn">addFilter</span>(<span class="str">"Images"</span>, <span class="str">"png"</span>, <span class="str">"jpg"</span>)
+    .<span class="fn">addFilter</span>(<span class="str">"All Files"</span>, <span class="str">"*"</span>)
+    .<span class="fn">owner</span>(window)
+    .<span class="fn">openFile</span>();
+
+result.<span class="fn">ifPresent</span>(path -> System.out.<span class="fn">println</span>(<span class="str">"Selected: "</span> + path));
+
+<span class="cmt">// Save dialog</span>
+<span class="type">Optional</span>&lt;<span class="type">Path</span>&gt; savePath = <span class="kw">new</span> <span class="type">FileDialogBuilder</span>()
+    .<span class="fn">title</span>(<span class="str">"Save File"</span>)
+    .<span class="fn">defaultPath</span>(<span class="type">Path</span>.<span class="fn">of</span>(<span class="type">System</span>.<span class="fn">getProperty</span>(<span class="str">"user.home"</span>)))
+    .<span class="fn">addFilter</span>(<span class="str">"Text Files"</span>, <span class="str">"txt"</span>, <span class="str">"md"</span>)
+    .<span class="fn">owner</span>(window)
+    .<span class="fn">saveFile</span>();</pre>
+    </div>
+
+    <!-- Message Dialogs -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Message Dialogs</h2>
+        <p class="text-sm text-gray-500 mb-4">OS-native message dialogs: informational, warning, error, and confirmation. All methods block until the user dismisses the dialog.</p>
+        <div class="flex gap-3 flex-wrap mb-4">
+            <button id="dlg-info-btn" class="jux-btn" style="border-color: rgba(96, 165, 250, 0.3); color: #60a5fa;">Info</button>
+            <button id="dlg-warning-btn" class="jux-btn" style="border-color: rgba(251, 191, 36, 0.3); color: #fbbf24;">Warning</button>
+            <button id="dlg-error-btn" class="jux-btn" style="border-color: rgba(248, 113, 113, 0.3); color: #f87171;">Error</button>
+            <button id="dlg-confirm-btn" class="jux-btn jux-btn-accent">Confirm</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// Simple message dialogs</span>
+<span class="type">MessageDialog</span>.<span class="fn">info</span>(window, <span class="str">"Info"</span>, <span class="str">"Operation completed."</span>);
+<span class="type">MessageDialog</span>.<span class="fn">warning</span>(window, <span class="str">"Warning"</span>, <span class="str">"Low disk space."</span>);
+<span class="type">MessageDialog</span>.<span class="fn">error</span>(window, <span class="str">"Error"</span>, <span class="str">"Connection failed."</span>);
+
+<span class="cmt">// Confirmation dialog returns boolean</span>
+<span class="kw">boolean</span> confirmed = <span class="type">MessageDialog</span>.<span class="fn">confirm</span>(window, <span class="str">"Delete"</span>, <span class="str">"Are you sure?"</span>);
+<span class="kw">if</span> (confirmed) {
+    <span class="cmt">// user clicked OK/Yes</span>
+}</pre>
+    </div>
+
+    <!-- Owner Window -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Owner Window</h2>
+        <p class="text-sm text-gray-500 mb-3">Passing <code class="text-violet-400">owner(window)</code> to the builder (or the window parameter to <code class="text-violet-400">MessageDialog</code>) makes the dialog a modal child of that window. On supported platforms, the dialog is centered over the parent and prevents interaction with the parent until dismissed.</p>
+        <div class="grid grid-cols-2 gap-3 mt-4">
+            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                <div class="text-sm font-semibold text-emerald-400 mb-1">With Owner</div>
+                <div class="text-xs text-gray-500">Dialog is modal, centered on parent window, blocks parent interaction.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-gray-500/10 border border-gray-700">
+                <div class="text-sm font-semibold text-gray-400 mb-1">Without Owner</div>
+                <div class="text-xs text-gray-500">Dialog is standalone, positioned by the OS, parent remains interactive.</div>
+            </div>
+        </div>
+        <pre class="code-block mt-4"><span class="cmt">// With owner — modal child of the window</span>
+<span class="type">MessageDialog</span>.<span class="fn">info</span>(window, <span class="str">"Title"</span>, <span class="str">"Body"</span>);
+<span class="kw">new</span> <span class="type">FileDialogBuilder</span>().<span class="fn">owner</span>(window).<span class="fn">openFile</span>();
+
+<span class="cmt">// Without owner — standalone dialog</span>
+<span class="type">MessageDialog</span>.<span class="fn">info</span>(<span class="str">"Title"</span>, <span class="str">"Body"</span>);
+<span class="kw">new</span> <span class="type">FileDialogBuilder</span>().<span class="fn">openFile</span>();</pre>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="dlg-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="dlg-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — try the dialog buttons</span></div>
+        </div>
+    </div>
+</div>

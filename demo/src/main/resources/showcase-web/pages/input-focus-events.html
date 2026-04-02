@@ -1,0 +1,147 @@
+<div class="p-8 space-y-6 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Input &amp; Focus Events</h1>
+            <span class="badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500">InputEvent (INPUT, CHANGE) and FocusEvent (FOCUS, BLUR, FOCUSIN, FOCUSOUT)</p>
+    </div>
+
+    <!-- Code example -->
+    <div class="demo-card">
+        <h2 class="text-sm font-semibold text-white mb-3">Java Usage</h2>
+        <pre class="code-block"><span class="cmt">// INPUT fires on every keystroke</span>
+field.<span class="fn">addEventHandler</span>(<span class="type">InputEvent</span>.INPUT, e -&gt; {
+    System.out.<span class="fn">println</span>(<span class="str">"Current value: "</span> + e.<span class="fn">getValue</span>());
+});
+
+<span class="cmt">// CHANGE fires when focus leaves after value changed</span>
+field.<span class="fn">addEventHandler</span>(<span class="type">InputEvent</span>.CHANGE, e -&gt; { <span class="cmt">/* committed */</span> });
+
+<span class="cmt">// FOCUS/BLUR (non-bubbling) vs FOCUSIN/FOCUSOUT (bubbling)</span>
+field.<span class="fn">addEventHandler</span>(<span class="type">FocusEvent</span>.FOCUS, e -&gt; {
+    System.out.<span class="fn">println</span>(<span class="str">"Related: "</span> + e.<span class="fn">getRelatedTargetSelector</span>());
+});</pre>
+    </div>
+
+    <!-- Main content -->
+    <div class="grid grid-cols-2 gap-6">
+        <!-- Left: Input fields -->
+        <div class="space-y-4">
+            <div id="if-fields-container" class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Form Fields</h2>
+                <p class="text-xs text-gray-500 mb-4">Click between fields to see focus events. Type to see input events.</p>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Text Input <span class="text-gray-700">#if-text</span></label>
+                        <input id="if-text" type="text" class="jux-input w-full transition-all" placeholder="Type something..." autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Email Input <span class="text-gray-700">#if-email</span></label>
+                        <input id="if-email" type="email" class="jux-input w-full transition-all" placeholder="email@example.com" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Number Input <span class="text-gray-700">#if-number</span></label>
+                        <input id="if-number" type="number" class="jux-input w-full transition-all" placeholder="0" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Select <span class="text-gray-700">#if-select</span></label>
+                        <select id="if-select" class="jux-input w-full transition-all">
+                            <option value="">-- Choose --</option>
+                            <option value="alpha">Alpha</option>
+                            <option value="beta">Beta</option>
+                            <option value="gamma">Gamma</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Textarea <span class="text-gray-700">#if-textarea</span>
+                            <span class="ml-2 text-gray-600">chars: <span id="if-char-count" class="font-mono">0</span></span>
+                        </label>
+                        <textarea id="if-textarea" class="jux-input w-full h-16 resize-none transition-all" placeholder="Multi-line text..." autocomplete="off"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Data panels -->
+        <div class="space-y-4">
+            <!-- Input event data -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Input Event Data</h2>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Event Type</span>
+                        <span id="if-input-type" class="font-mono text-gray-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Current Value (INPUT)</span>
+                        <span id="if-input-value" class="font-mono text-cyan-400 truncate max-w-[200px]">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Committed Value (CHANGE)</span>
+                        <span id="if-change-value" class="font-mono text-amber-400 truncate max-w-[200px]">--</span>
+                    </div>
+                </div>
+                <div class="mt-3 p-2 rounded bg-gray-800/60 text-[10px] text-gray-500">
+                    <strong class="text-cyan-400">INPUT</strong> fires on every keystroke.
+                    <strong class="text-amber-400">CHANGE</strong> fires only when the field loses focus after modification.
+                </div>
+            </div>
+
+            <!-- Focus event data -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Focus Event Data</h2>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Currently Focused</span>
+                        <span id="if-focused-id" class="font-mono text-violet-400">none</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Last Focus Event</span>
+                        <span id="if-focus-type" class="font-mono text-gray-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Bubbling Event</span>
+                        <span id="if-bubbling-type" class="font-mono text-gray-400">--</span>
+                    </div>
+                </div>
+                <div class="mt-3 p-2 rounded bg-gray-800/60 text-[10px] text-gray-500">
+                    <strong class="text-emerald-400">FOCUS/BLUR</strong> do not bubble (registered on each field).
+                    <strong class="text-pink-400">FOCUSIN/FOCUSOUT</strong> bubble (registered on the container).
+                </div>
+            </div>
+
+            <!-- Type hierarchy -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Event Type Hierarchies</h2>
+                <div class="grid grid-cols-2 gap-4 text-xs font-mono text-gray-400">
+                    <div class="space-y-1">
+                        <div class="text-gray-500">InputEvent</div>
+                        <div class="ml-4">InputEvent.ANY</div>
+                        <div class="ml-8 text-cyan-400">INPUT</div>
+                        <div class="ml-8 text-amber-400">CHANGE</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="text-gray-500">FocusEvent</div>
+                        <div class="ml-4">FocusEvent.ANY</div>
+                        <div class="ml-8 text-emerald-400">FOCUS <span class="text-gray-600">no-bubble</span></div>
+                        <div class="ml-8 text-pink-400">BLUR <span class="text-gray-600">no-bubble</span></div>
+                        <div class="ml-8 text-emerald-300">FOCUSIN <span class="text-gray-600">bubbles</span></div>
+                        <div class="ml-8 text-pink-300">FOCUSOUT <span class="text-gray-600">bubbles</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white">Event Log</h2>
+            <button id="if-clear-log" class="jux-btn text-xs">Clear</button>
+        </div>
+        <div id="if-log" class="log-area h-44 overflow-y-auto"></div>
+    </div>
+</div>

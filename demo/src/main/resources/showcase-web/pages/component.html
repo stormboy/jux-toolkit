@@ -1,0 +1,140 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Component Lifecycle</h1>
+            <span class="tag badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500 mt-1">JuxComponent mounting, unmounting, swapping, and lifecycle inspection</p>
+    </div>
+
+    <!-- How Components Work -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">How It Works</h2>
+        <pre class="code-block"><span class="ann">@Component</span>(path = <span class="str">"pages/my-comp.html"</span>)
+<span class="kw">public class</span> <span class="type">MyComp</span> <span class="kw">extends</span> <span class="type">JuxComponent</span> {
+
+    <span class="ann">@Override</span>
+    <span class="kw">protected void</span> <span class="fn">onMount</span>(<span class="type">Element</span> root, <span class="type">Document</span> document) {
+        <span class="cmt">// Wire up events, populate data</span>
+    }
+
+    <span class="ann">@Override</span>
+    <span class="kw">protected void</span> <span class="fn">onUnmount</span>() {
+        <span class="cmt">// Clean up resources</span>
+    }
+}
+
+<span class="cmt">// Mount into a container by ID</span>
+document.<span class="fn">setContent</span>(<span class="str">"my-slot"</span>, <span class="kw">new</span> <span class="type">MyComp</span>());
+
+<span class="cmt">// Clear (unmount + empty container)</span>
+document.<span class="fn">clearContent</span>(<span class="str">"my-slot"</span>);
+
+<span class="cmt">// Lifecycle checks</span>
+comp.<span class="fn">isMounted</span>();     <span class="cmt">// true/false</span>
+comp.<span class="fn">getRoot</span>();        <span class="cmt">// container Element</span>
+comp.<span class="fn">getDocument</span>();    <span class="cmt">// Document ref</span></pre>
+    </div>
+
+    <!-- Status Display -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Component Status</h2>
+        <div class="grid grid-cols-2 gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-gray-400 text-sm">Component A:</span>
+                <span id="status-a" class="font-mono text-xs text-gray-600">NOT MOUNTED</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-gray-400 text-sm">Component B:</span>
+                <span id="status-b" class="font-mono text-xs text-gray-600">NOT MOUNTED</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Controls</h2>
+        <div class="flex flex-wrap gap-3">
+            <button id="btn-mount-a" class="jux-btn jux-btn-accent">Mount A &rarr; Slot 1</button>
+            <button id="btn-mount-b" class="jux-btn jux-btn-accent">Mount B &rarr; Slot 2</button>
+            <button id="btn-unmount-1" class="jux-btn jux-btn-danger">Clear Slot 1</button>
+            <button id="btn-unmount-2" class="jux-btn jux-btn-danger">Clear Slot 2</button>
+            <button id="btn-swap" class="jux-btn">Swap Slots</button>
+            <button id="btn-replace-1" class="jux-btn">Replace Slot 1 with B</button>
+        </div>
+        <div class="flex flex-wrap gap-3 mt-3">
+            <button id="btn-check-mounted" class="jux-btn jux-btn-sm">Check isMounted()</button>
+            <button id="btn-check-root" class="jux-btn jux-btn-sm">Check getRoot() / getDocument()</button>
+        </div>
+    </div>
+
+    <!-- Mount Slots -->
+    <div class="grid grid-cols-2 gap-6">
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-gray-300 mb-3">Slot 1</h2>
+            <div id="comp-slot-1" class="min-h-[100px] rounded-lg bg-gray-900/50 border border-gray-800 p-2 flex items-center justify-center">
+                <span class="text-gray-600 text-xs italic">Empty — mount a component here</span>
+            </div>
+        </div>
+        <div class="demo-card">
+            <h2 class="text-sm font-semibold text-gray-300 mb-3">Slot 2</h2>
+            <div id="comp-slot-2" class="min-h-[100px] rounded-lg bg-gray-900/50 border border-gray-800 p-2 flex items-center justify-center">
+                <span class="text-gray-600 text-xs italic">Empty — mount a component here</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lifecycle Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Lifecycle Reference</h2>
+        <table class="jux-table">
+            <thead>
+                <tr><th>Method</th><th>When Called</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">onMount(root, doc)</td>
+                    <td class="text-gray-400 text-xs">After HTML injected</td>
+                    <td class="text-gray-400 text-xs">Wire up handlers, populate content</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">onUnmount()</td>
+                    <td class="text-gray-400 text-xs">Before removal</td>
+                    <td class="text-gray-400 text-xs">Clean up resources, timers, listeners</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">isMounted()</td>
+                    <td class="text-gray-400 text-xs">Anytime</td>
+                    <td class="text-gray-400 text-xs">Returns true if currently in the DOM</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">getRoot()</td>
+                    <td class="text-gray-400 text-xs">While mounted</td>
+                    <td class="text-gray-400 text-xs">Returns the container Element (null if not mounted)</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">getDocument()</td>
+                    <td class="text-gray-400 text-xs">While mounted</td>
+                    <td class="text-gray-400 text-xs">Returns the Document (null if not mounted)</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">unmount()</td>
+                    <td class="text-gray-400 text-xs">Manual</td>
+                    <td class="text-gray-400 text-xs">Unmounts and clears the container</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Lifecycle Log</h2>
+            <button id="btn-clear-comp-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="comp-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> Component Lifecycle page mounted</div>
+        </div>
+    </div>
+</div>

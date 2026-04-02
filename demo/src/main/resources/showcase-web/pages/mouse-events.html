@@ -1,0 +1,136 @@
+<div class="p-8 space-y-6 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Mouse Events</h1>
+            <span class="badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500">Interactive demo of all eight MouseEvent types and their properties</p>
+    </div>
+
+    <!-- Code example -->
+    <div class="demo-card">
+        <h2 class="text-sm font-semibold text-white mb-3">Java Usage</h2>
+        <pre class="code-block"><span class="cmt">// Register a click handler on a DOM element</span>
+<span class="type">Element</span> zone = document.<span class="fn">byId</span>(<span class="str">"event-zone"</span>);
+zone.<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; {
+    System.out.<span class="fn">println</span>(<span class="str">"Clicked at: "</span> + e.<span class="fn">getClientX</span>() + <span class="str">", "</span> + e.<span class="fn">getClientY</span>());
+    <span class="kw">if</span> (e.<span class="fn">isCtrlKey</span>()) System.out.<span class="fn">println</span>(<span class="str">"Ctrl+Click!"</span>);
+});
+
+<span class="cmt">// All 8 types: CLICK, DBLCLICK, MOUSEDOWN, MOUSEUP,</span>
+<span class="cmt">//   MOUSEMOVE, MOUSEENTER, MOUSELEAVE, CONTEXTMENU</span></pre>
+    </div>
+
+    <!-- Main content: event zone + data panel -->
+    <div class="grid grid-cols-2 gap-6">
+        <!-- Left: Event Zone -->
+        <div class="space-y-4">
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Event Zone</h2>
+                <p class="text-xs text-gray-500 mb-3">Move, click, double-click, and right-click inside the box below</p>
+
+                <div id="me-zone"
+                     class="relative w-full h-72 rounded-lg bg-gray-800/60 border-2 border-dashed border-gray-700 cursor-crosshair select-none flex items-center justify-center transition-all duration-150"
+                     oncontextmenu="return false;">
+                    <div class="text-center pointer-events-none">
+                        <div class="text-gray-600 text-sm mb-2">Interactive Zone</div>
+                        <div class="text-gray-700 text-xs">
+                            Offset: (<span id="me-crosshair-x" class="text-gray-500">0</span>,
+                            <span id="me-crosshair-y" class="text-gray-500">0</span>)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4 mt-3 text-xs text-gray-500">
+                    <div>Inside zone: <span id="me-inside" class="font-mono text-gray-400">false</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Data Panel + Modifiers -->
+        <div class="space-y-4">
+            <!-- Real-time event data -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Current Event Data</h2>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Event Type</span>
+                        <span id="me-type" class="font-mono text-violet-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Button</span>
+                        <span id="me-button" class="font-mono text-gray-300">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">clientX</span>
+                        <span id="me-clientX" class="font-mono text-cyan-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">clientY</span>
+                        <span id="me-clientY" class="font-mono text-cyan-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">offsetX</span>
+                        <span id="me-offsetX" class="font-mono text-emerald-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">offsetY</span>
+                        <span id="me-offsetY" class="font-mono text-emerald-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">pageX</span>
+                        <span id="me-pageX" class="font-mono text-amber-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">pageY</span>
+                        <span id="me-pageY" class="font-mono text-amber-400">--</span>
+                    </div>
+                    <div class="flex justify-between col-span-2">
+                        <span class="text-gray-500">Buttons mask</span>
+                        <span id="me-buttons" class="font-mono text-gray-300">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modifier keys -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Modifier Keys</h2>
+                <div class="flex gap-2">
+                    <span id="me-ctrl" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Ctrl</span>
+                    <span id="me-shift" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Shift</span>
+                    <span id="me-alt" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Alt</span>
+                    <span id="me-meta" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Meta</span>
+                </div>
+                <p class="text-[10px] text-gray-600 mt-2">Hold modifier keys while interacting with the event zone</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white">Event Log</h2>
+            <button id="me-clear-log" class="jux-btn text-xs">Clear</button>
+        </div>
+        <div id="me-log" class="log-area h-44 overflow-y-auto"></div>
+    </div>
+
+    <!-- Event types reference -->
+    <div class="demo-card">
+        <h2 class="text-sm font-semibold text-white mb-3">MouseEvent Type Hierarchy</h2>
+        <div class="text-xs font-mono space-y-1 text-gray-400">
+            <div>Event.ROOT</div>
+            <div class="ml-4">DomEvent.ANY</div>
+            <div class="ml-8">MouseEvent.ANY</div>
+            <div class="ml-12 text-violet-400">CLICK</div>
+            <div class="ml-12 text-violet-400">DBLCLICK</div>
+            <div class="ml-12 text-cyan-400">MOUSEDOWN</div>
+            <div class="ml-12 text-cyan-400">MOUSEUP</div>
+            <div class="ml-12 text-emerald-400">MOUSEMOVE</div>
+            <div class="ml-12 text-amber-400">MOUSEENTER</div>
+            <div class="ml-12 text-amber-400">MOUSELEAVE</div>
+            <div class="ml-12 text-pink-400">CONTEXTMENU</div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Segoe UI',system-ui,sans-serif; background:#0f172a; color:#e2e8f0; display:flex; flex-direction:column; height:100vh; }
+        .toolbar { display:flex; align-items:center; gap:8px; padding:8px 12px; background:#1e293b; border-bottom:1px solid #334155; }
+        .toolbar button { background:#334155; color:#e2e8f0; border:none; border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer; transition:background 0.15s; }
+        .toolbar button:hover { background:#475569; }
+        .toolbar .sep { width:1px; height:20px; background:#475569; }
+        #char-count { font-size:11px; color:#64748b; margin-left:auto; }
+        textarea { flex:1; background:#0f172a; color:#e2e8f0; border:none; padding:16px; font-family:'Cascadia Code','Fira Code','Consolas',monospace; font-size:14px; line-height:1.6; resize:none; outline:none; }
+        textarea::placeholder { color:#475569; }
+        .status { display:flex; align-items:center; gap:12px; padding:4px 12px; background:#1e293b; border-top:1px solid #334155; font-size:11px; color:#64748b; }
+        .status .dot { width:6px; height:6px; border-radius:50%; background:#34d399; }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button onclick="document.getElementById('editor').value=''">New</button>
+        <div class="sep"></div>
+        <button onclick="document.getElementById('editor').select();document.execCommand('copy')">Copy All</button>
+        <button onclick="document.getElementById('editor').value+='\n--- '+new Date().toLocaleTimeString()+' ---\n'">Timestamp</button>
+        <span id="char-count">0 chars</span>
+    </div>
+    <textarea id="editor" placeholder="Start typing... this is a simple notepad in a secondary Jux window." spellcheck="false"></textarea>
+    <div class="status">
+        <span class="dot"></span>
+        <span>Secondary Window</span>
+        <span>|</span>
+        <span id="line-count">Line 1</span>
+    </div>
+    <script>
+        var editor = document.getElementById('editor');
+        editor.addEventListener('input', function() {
+            document.getElementById('char-count').textContent = editor.value.length + ' chars';
+            var lines = editor.value.split('\n').length;
+            document.getElementById('line-count').textContent = 'Line ' + lines;
+        });
+    </script>
+</body>
+</html>

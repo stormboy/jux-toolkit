@@ -1,0 +1,348 @@
+/*
+ * app.css — Theme variables, layout, titlebar, sidebar, scrollbar, and animations
+ * Jux Toolkit Showcase
+ */
+
+/* ─── Theme Variables (Dark = default) ─── */
+
+:root {
+    /* Surfaces */
+    --bg-body: #030712;
+    --bg-sidebar: rgba(17, 24, 39, 0.5);
+    --bg-titlebar: rgba(17, 24, 39, 0.8);
+    --bg-statusbar: rgba(17, 24, 39, 0.8);
+    --bg-card: rgba(30, 41, 59, 0.5);
+    --bg-card-hover-border: #475569;
+    --bg-input: #0f172a;
+    --bg-btn: #1e293b;
+    --bg-btn-hover: #334155;
+    --bg-code: #0f172a;
+
+    /* Borders */
+    --border-primary: #1f2937;
+    --border-secondary: #334155;
+    --border-code: #1e293b;
+
+    /* Text */
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --text-heading: #ffffff;
+
+    /* Scrollbar */
+    --scrollbar-thumb: #374151;
+    --scrollbar-thumb-hover: #4b5563;
+
+    /* Table */
+    --table-header-color: #94a3b8;
+    --table-header-border: #334155;
+    --table-row-border: #1e293b;
+    --table-row-hover: rgba(30, 41, 59, 0.3);
+
+    /* Navigation */
+    --nav-hover: rgba(139, 92, 246, 0.08);
+    --nav-active-bg: rgba(139, 92, 246, 0.12);
+    --nav-active-color: #a78bfa;
+    --nav-active-border: #8b5cf6;
+
+    /* Log area */
+    --log-entry-border: rgba(30, 41, 59, 0.5);
+
+    /* Window control hover */
+    --winctrl-hover: rgba(75, 85, 99, 0.6);
+    --winctrl-icon: #9ca3af;
+}
+
+/* ─── Light Theme ─── */
+
+html.light {
+    --bg-body: #f8fafc;
+    --bg-sidebar: rgba(241, 245, 249, 0.9);
+    --bg-titlebar: rgba(241, 245, 249, 0.95);
+    --bg-statusbar: rgba(241, 245, 249, 0.95);
+    --bg-card: rgba(255, 255, 255, 0.8);
+    --bg-card-hover-border: #cbd5e1;
+    --bg-input: #ffffff;
+    --bg-btn: #f1f5f9;
+    --bg-btn-hover: #e2e8f0;
+    --bg-code: #f8fafc;
+
+    --border-primary: #e2e8f0;
+    --border-secondary: #cbd5e1;
+    --border-code: #e2e8f0;
+
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --text-heading: #0f172a;
+
+    --scrollbar-thumb: #cbd5e1;
+    --scrollbar-thumb-hover: #94a3b8;
+
+    --table-header-color: #475569;
+    --table-header-border: #e2e8f0;
+    --table-row-border: #f1f5f9;
+    --table-row-hover: rgba(241, 245, 249, 0.5);
+
+    --nav-hover: rgba(139, 92, 246, 0.06);
+    --nav-active-bg: rgba(139, 92, 246, 0.1);
+    --nav-active-color: #7c3aed;
+    --nav-active-border: #8b5cf6;
+
+    --log-entry-border: rgba(226, 232, 240, 0.5);
+
+    --winctrl-hover: rgba(203, 213, 225, 0.6);
+    --winctrl-icon: #64748b;
+}
+
+/* ─── Theme overrides for Tailwind-styled elements ─── */
+
+body {
+    background-color: var(--bg-body) !important;
+    color: var(--text-primary) !important;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* ─── Light mode: override ALL dark Tailwind gray utilities ─── */
+
+/* Text colors */
+html.light .text-white          { color: #0f172a !important; }
+html.light .text-gray-300       { color: #334155 !important; }
+html.light .text-gray-400       { color: #475569 !important; }
+html.light .text-gray-500       { color: #64748b !important; }
+html.light .text-gray-600       { color: #94a3b8 !important; }
+html.light .text-gray-700       { color: #94a3b8 !important; }
+
+/* Background colors */
+html.light .bg-gray-950         { background-color: #f8fafc !important; }
+html.light .bg-gray-900         { background-color: #f1f5f9 !important; }
+html.light .bg-gray-800         { background-color: #e2e8f0 !important; }
+html.light .bg-gray-950\/60     { background-color: rgba(248,250,252,0.6) !important; }
+html.light .bg-gray-950\/40     { background-color: rgba(248,250,252,0.4) !important; }
+html.light .bg-gray-900\/80     { background-color: rgba(241,245,249,0.95) !important; }
+html.light .bg-gray-900\/60     { background-color: rgba(241,245,249,0.9) !important; }
+html.light .bg-gray-900\/50     { background-color: rgba(241,245,249,0.85) !important; }
+html.light .bg-gray-900\/30     { background-color: rgba(241,245,249,0.6) !important; }
+html.light .bg-gray-800\/80     { background-color: rgba(226,232,240,0.8) !important; }
+html.light .bg-gray-800\/60     { background-color: rgba(226,232,240,0.6) !important; }
+html.light .bg-gray-800\/40     { background-color: rgba(226,232,240,0.4) !important; }
+html.light .bg-gray-700\/50     { background-color: rgba(203,213,225,0.5) !important; }
+html.light .bg-gray-700\/40     { background-color: rgba(203,213,225,0.4) !important; }
+html.light .bg-gray-700\/60     { background-color: rgba(203,213,225,0.6) !important; }
+html.light .bg-gray-500\/20     { background-color: rgba(148,163,184,0.15) !important; }
+html.light .bg-gray-500\/10     { background-color: rgba(148,163,184,0.08) !important; }
+html.light .bg-gray-400         { background-color: #94a3b8 !important; }
+
+/* Border colors */
+html.light .border-gray-800     { border-color: #e2e8f0 !important; }
+html.light .border-gray-700     { border-color: #cbd5e1 !important; }
+html.light .border-gray-600     { border-color: #cbd5e1 !important; }
+
+/* Hover states */
+html.light .hover\:bg-gray-700\/60:hover  { background-color: rgba(203,213,225,0.6) !important; }
+html.light .hover\:bg-gray-700\/50:hover  { background-color: rgba(203,213,225,0.5) !important; }
+html.light .hover\:bg-gray-900\/30:hover  { background-color: rgba(241,245,249,0.5) !important; }
+html.light .hover\:border-gray-700:hover  { border-color: #cbd5e1 !important; }
+html.light .hover\:border-gray-600:hover  { border-color: #94a3b8 !important; }
+html.light .hover\:text-gray-400:hover    { color: #475569 !important; }
+
+/* Dividers */
+html.light .divide-gray-800\/60 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(226,232,240,0.6) !important; }
+
+/* Placeholder */
+html.light .placeholder-gray-600::placeholder { color: #94a3b8 !important; }
+
+/* Focus */
+html.light .focus\:border-violet-600:focus { border-color: #7c3aed !important; }
+
+/* ─── Light mode: accent color adjustments for better contrast ─── */
+
+html.light .text-violet-400     { color: #7c3aed !important; }
+html.light .text-violet-300     { color: #7c3aed !important; }
+html.light .text-cyan-400       { color: #0891b2 !important; }
+html.light .text-cyan-300       { color: #0891b2 !important; }
+html.light .text-emerald-400    { color: #059669 !important; }
+html.light .text-emerald-300    { color: #059669 !important; }
+html.light .text-emerald-500    { color: #059669 !important; }
+html.light .text-amber-400      { color: #d97706 !important; }
+html.light .text-amber-300      { color: #d97706 !important; }
+html.light .text-pink-400       { color: #db2777 !important; }
+html.light .text-pink-300       { color: #db2777 !important; }
+html.light .text-red-400        { color: #dc2626 !important; }
+html.light .text-red-300        { color: #dc2626 !important; }
+html.light .text-blue-400       { color: #2563eb !important; }
+html.light .text-green-400      { color: #16a34a !important; }
+html.light .text-orange-400     { color: #ea580c !important; }
+html.light .text-yellow-400     { color: #ca8a04 !important; }
+html.light .text-teal-400       { color: #0d9488 !important; }
+html.light .text-cyan-500       { color: #0891b2 !important; }
+html.light .text-cyan-500\/70   { color: rgba(8,145,178,0.7) !important; }
+html.light .text-violet-500\/70 { color: rgba(124,58,237,0.7) !important; }
+html.light .text-emerald-500\/70 { color: rgba(5,150,105,0.7) !important; }
+html.light .text-yellow-500\/70 { color: rgba(202,138,4,0.7) !important; }
+html.light .text-pink-500\/70   { color: rgba(219,39,119,0.7) !important; }
+
+#titlebar {
+    background-color: var(--bg-titlebar) !important;
+    border-bottom-color: var(--border-primary) !important;
+}
+
+#sidebar-mount {
+    background-color: var(--bg-sidebar) !important;
+    border-right-color: var(--border-primary) !important;
+}
+
+#statusbar-mount {
+    background-color: var(--bg-statusbar) !important;
+    border-top-color: var(--border-primary) !important;
+}
+
+/* Titlebar window control buttons */
+#btn-min,
+#btn-max,
+#btn-close {
+    outline: none;
+}
+
+#btn-min:hover,
+#btn-max:hover,
+#btn-min[data-jux-snap-hover],
+#btn-max[data-jux-snap-hover] {
+    background-color: var(--winctrl-hover) !important;
+}
+
+#btn-close:hover,
+#btn-close[data-jux-snap-hover] {
+    background-color: rgba(220, 38, 38, 0.9) !important;
+}
+
+#btn-close:hover svg,
+#btn-close[data-jux-snap-hover] svg {
+    color: #fff !important;
+}
+
+#btn-min svg,
+#btn-max svg,
+#btn-close svg {
+    color: var(--winctrl-icon);
+}
+
+/* Theme toggle button */
+#btn-theme {
+    transition: background-color 0.15s;
+}
+
+#btn-theme:hover {
+    background-color: var(--winctrl-hover);
+}
+
+/* Sun icon shown in dark mode, moon icon shown in light mode */
+#theme-icon-moon { display: none; }
+#theme-icon-sun  { display: block; }
+
+html.light #theme-icon-moon { display: block; }
+html.light #theme-icon-sun  { display: none; }
+
+/* ─── Scrollbar ─── */
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}
+
+/* ─── Custom Titlebar ─── */
+
+.titlebar-drag {
+    -webkit-app-region: drag;
+    app-region: drag;
+}
+
+.titlebar-no-drag {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+}
+
+/* Native non-client region buttons — enables Windows 11 snap layouts
+   on the maximize button, and native tooltips on all three.
+   Requires WebView2 runtime 132+ with NonClientRegionSupport. */
+.ncr-minimize {
+    app-region: nonClientRegion-minimize;
+}
+
+.ncr-maximize {
+    app-region: nonClientRegion-maximize;
+}
+
+.ncr-close {
+    app-region: nonClientRegion-close;
+}
+
+/* ─── Sidebar Navigation ─── */
+
+.nav-item {
+    transition: all 0.15s ease;
+}
+
+.nav-item:hover {
+    background: var(--nav-hover);
+}
+
+.nav-item.active {
+    background: var(--nav-active-bg);
+    color: var(--nav-active-color);
+    border-left-color: var(--nav-active-border);
+}
+
+/* Section collapse/expand */
+.section-items {
+    overflow: hidden;
+    transition: max-height 0.25s ease;
+}
+
+.section-items.collapsed {
+    max-height: 0 !important;
+}
+
+/* ─── Animations ─── */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes pulse-border {
+    0%, 100% {
+        border-color: var(--border-secondary);
+    }
+    50% {
+        border-color: #8b5cf6;
+    }
+}
+
+.pulse-border {
+    animation: pulse-border 1.5s ease infinite;
+}

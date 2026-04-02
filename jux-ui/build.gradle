@@ -1,0 +1,62 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'xss.it.jux.ui'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['--enable-preview', '-Xlint:all', '-Xlint:-preview']
+}
+
+dependencies {
+    api project(':jux-base')
+    api project(':jux-core')
+    api project(':jux-dom')
+    api project(':jux-net')
+
+    // Jackson Databind — POJO serialization/deserialization for IPC
+    api 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    api 'com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.18.3'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs(
+            '--enable-preview',
+            '--enable-native-access=ALL-UNNAMED'
+    )
+}
+
+compileTestJava {
+    options.compilerArgs += ['--enable-preview']
+}
+
+jar {
+    archiveBaseName = 'jux-ui'
+    manifest {
+        attributes(
+                'name': 'jux-ui',
+                'version': version,
+                'description': 'Jux Toolkit UI - Window, WebView, and IPC',
+                'author': 'Xtreme Software Solutions (XSS&IT)',
+                'Implementation-Title': 'Jux UI',
+                'Implementation-Version': project.version,
+                'Automatic-Module-Name': 'xss.it.jux.ui'
+        )
+    }
+}

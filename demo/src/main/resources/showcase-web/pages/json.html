@@ -1,0 +1,155 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">JSON API</h1>
+            <p class="text-gray-500 mt-1">Parse, build, and format JSON with the lightweight Jux JSON library</p>
+        </div>
+        <span class="tag badge-base">jux-base</span>
+    </div>
+
+    <!-- Type Hierarchy Info -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">JsonValue Type Hierarchy</h2>
+        <div class="grid grid-cols-6 gap-3 text-center text-xs">
+            <div class="p-3 rounded-lg bg-violet-500/10 border border-violet-500/30">
+                <div class="font-semibold text-violet-400">JsonObject</div>
+                <div class="text-gray-500 mt-0.5">key/value pairs</div>
+            </div>
+            <div class="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30">
+                <div class="font-semibold text-cyan-400">JsonArray</div>
+                <div class="text-gray-500 mt-0.5">ordered values</div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                <div class="font-semibold text-emerald-400">JsonString</div>
+                <div class="text-gray-500 mt-0.5">"text"</div>
+            </div>
+            <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                <div class="font-semibold text-amber-400">JsonNumber</div>
+                <div class="text-gray-500 mt-0.5">int / float / double</div>
+            </div>
+            <div class="p-3 rounded-lg bg-pink-500/10 border border-pink-500/30">
+                <div class="font-semibold text-pink-400">JsonLiteral</div>
+                <div class="text-gray-500 mt-0.5">true / false / null</div>
+            </div>
+            <div class="p-3 rounded-lg bg-gray-500/10 border border-gray-600">
+                <div class="font-semibold text-gray-400">JsonValue</div>
+                <div class="text-gray-500 mt-0.5">abstract base</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parse Demo -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+                <h2 class="text-lg font-semibold text-white">Parse JSON</h2>
+                <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">Json.parse()</span>
+            </div>
+            <button id="json-pretty-toggle" class="jux-btn jux-btn-sm jux-btn-accent">Pretty: ON</button>
+        </div>
+
+        <!-- Sample buttons -->
+        <div class="flex items-center gap-2 mb-3">
+            <span class="text-xs text-gray-500">Load sample:</span>
+            <button id="json-sample-object" class="jux-btn jux-btn-sm">Object</button>
+            <button id="json-sample-array" class="jux-btn jux-btn-sm">Array</button>
+            <button id="json-sample-mixed" class="jux-btn jux-btn-sm">Nested</button>
+        </div>
+
+        <!-- Input -->
+        <div class="mb-3">
+            <label class="block text-xs text-gray-500 mb-1.5">JSON Input</label>
+            <textarea id="json-parse-input" class="jux-input font-mono text-xs" rows="4" style="resize: vertical;"
+                      placeholder='{"key": "value"}'></textarea>
+        </div>
+
+        <div class="flex items-center gap-3 mb-4">
+            <button id="json-parse-btn" class="jux-btn jux-btn-accent">Parse</button>
+            <span class="text-xs text-gray-500">Type: <span id="json-parse-type" class="text-cyan-400 font-mono">--</span></span>
+            <span id="json-parse-error"></span>
+        </div>
+
+        <!-- Output -->
+        <div class="mb-2">
+            <label class="block text-xs text-gray-500 mb-1.5">Parsed Output</label>
+            <pre id="json-parse-output" class="code-block text-xs" style="max-height: 300px; overflow-y: auto;"></pre>
+        </div>
+
+        <!-- Structure info -->
+        <div id="json-parse-info" class="text-xs mt-2"></div>
+
+        <pre class="code-block mt-4"><span class="type">JsonValue</span> parsed = <span class="type">Json</span>.<span class="fn">parse</span>(<span class="str">"{\"name\":\"Jux\"}"</span>);
+
+<span class="kw">if</span> (parsed.<span class="fn">isObject</span>()) {
+    <span class="type">JsonObject</span> obj = parsed.<span class="fn">asObject</span>();
+    <span class="type">String</span> name = obj.<span class="fn">getString</span>(<span class="str">"name"</span>, <span class="str">""</span>); <span class="cmt">// "Jux"</span>
+}
+
+<span class="cmt">// Pretty-print with 2-space indent</span>
+<span class="type">String</span> pretty = parsed.<span class="fn">toString</span>(<span class="type">WriterConfig</span>.PRETTY_PRINT);</pre>
+    </div>
+
+    <!-- Build Demo -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Build JSON Programmatically</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Json.object() / Json.array()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Construct JSON structures using the fluent builder API.</p>
+
+        <button id="json-build-btn" class="jux-btn jux-btn-accent jux-btn-sm mb-4">Rebuild</button>
+
+        <!-- Built object output -->
+        <div class="mb-4">
+            <label class="block text-xs text-gray-500 mb-1.5">Built JsonObject</label>
+            <pre id="json-build-output" class="code-block text-xs" style="max-height: 300px; overflow-y: auto;"></pre>
+        </div>
+
+        <!-- Factory outputs -->
+        <div class="mb-4">
+            <label class="block text-xs text-gray-500 mb-1.5">Array Factory Methods</label>
+            <pre id="json-factory-output" class="code-block text-xs"></pre>
+        </div>
+
+        <pre class="code-block"><span class="type">JsonObject</span> obj = <span class="type">Json</span>.<span class="fn">object</span>()
+    .<span class="fn">add</span>(<span class="str">"name"</span>, <span class="str">"Jux Toolkit"</span>)
+    .<span class="fn">add</span>(<span class="str">"version"</span>, <span class="num">1</span>)
+    .<span class="fn">add</span>(<span class="str">"stable"</span>, <span class="kw">true</span>)
+    .<span class="fn">add</span>(<span class="str">"modules"</span>, <span class="type">Json</span>.<span class="fn">array</span>(<span class="str">"base"</span>, <span class="str">"core"</span>, <span class="str">"dom"</span>))
+    .<span class="fn">add</span>(<span class="str">"config"</span>, <span class="type">Json</span>.<span class="fn">object</span>()
+        .<span class="fn">add</span>(<span class="str">"jdk"</span>, <span class="num">25</span>)
+        .<span class="fn">add</span>(<span class="str">"panama"</span>, <span class="kw">true</span>))
+    .<span class="fn">add</span>(<span class="str">"nullable"</span>, <span class="type">Json</span>.NULL);
+
+<span class="cmt">// Array factories for primitives</span>
+<span class="type">JsonArray</span> nums = <span class="type">Json</span>.<span class="fn">array</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>);
+<span class="type">JsonArray</span> strs = <span class="type">Json</span>.<span class="fn">array</span>(<span class="str">"alpha"</span>, <span class="str">"beta"</span>);
+<span class="type">JsonArray</span> bools = <span class="type">Json</span>.<span class="fn">array</span>(<span class="kw">true</span>, <span class="kw">false</span>);</pre>
+    </div>
+
+    <!-- Value Factory -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Value Factories &amp; Type Checking</h2>
+        <pre class="code-block"><span class="cmt">// Creating individual values</span>
+<span class="type">Json</span>.<span class="fn">value</span>(<span class="num">42</span>)         <span class="cmt">// JsonNumber</span>
+<span class="type">Json</span>.<span class="fn">value</span>(<span class="num">3.14</span>)       <span class="cmt">// JsonNumber</span>
+<span class="type">Json</span>.<span class="fn">value</span>(<span class="str">"hello"</span>)    <span class="cmt">// JsonString</span>
+<span class="type">Json</span>.<span class="fn">value</span>(<span class="kw">true</span>)       <span class="cmt">// Json.TRUE (JsonLiteral)</span>
+<span class="type">Json</span>.NULL              <span class="cmt">// Json.NULL  (JsonLiteral)</span>
+
+<span class="cmt">// Type checking</span>
+<span class="type">JsonValue</span> v = <span class="type">Json</span>.<span class="fn">parse</span>(<span class="str">"42"</span>);
+v.<span class="fn">isNumber</span>()  <span class="cmt">// true</span>
+v.<span class="fn">isString</span>()  <span class="cmt">// false</span>
+v.<span class="fn">asInt</span>()      <span class="cmt">// 42</span>
+v.<span class="fn">asDouble</span>()   <span class="cmt">// 42.0</span>
+
+<span class="cmt">// Output formatting</span>
+value.<span class="fn">toString</span>()                         <span class="cmt">// minimal (default)</span>
+value.<span class="fn">toString</span>(<span class="type">WriterConfig</span>.PRETTY_PRINT) <span class="cmt">// 2-space indent</span>
+value.<span class="fn">toString</span>(<span class="type">PrettyPrint</span>.<span class="fn">indentWithSpaces</span>(<span class="num">4</span>))
+value.<span class="fn">toString</span>(<span class="type">PrettyPrint</span>.<span class="fn">indentWithTabs</span>())
+value.<span class="fn">toString</span>(<span class="type">PrettyPrint</span>.<span class="fn">singleLine</span>())</pre>
+    </div>
+</div>

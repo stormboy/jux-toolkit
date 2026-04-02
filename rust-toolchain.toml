@@ -1,0 +1,7 @@
+# Jux Toolkit — Rust toolchain configuration
+# Rustup reads this file and automatically installs the correct toolchain.
+# See https://rust-lang.github.io/rustup/overrides.html#the-toolchain-file
+
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]

@@ -1,0 +1,218 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Window Events &amp; Lifecycle</h1>
+            <p class="text-gray-500 mt-1">WindowEvent types, Application lifecycle, and live state monitoring</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Application Lifecycle -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Application Lifecycle</h2>
+        <p class="text-sm text-gray-500 mb-4">Every Jux application follows the JavaFX-style lifecycle: <code class="text-violet-400">init()</code> &rarr; <code class="text-violet-400">start(Window)</code> &rarr; <code class="text-violet-400">stop()</code>.</p>
+
+        <!-- Lifecycle diagram -->
+        <div class="flex items-center justify-center gap-3 mb-6">
+            <div class="px-4 py-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-center">
+                <div class="text-sm font-semibold text-cyan-400">init()</div>
+                <div class="text-[10px] text-gray-500 mt-1">Pre-UI setup</div>
+            </div>
+            <svg class="w-6 h-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            <div class="px-4 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-center">
+                <div class="text-sm font-semibold text-emerald-400">start(Window)</div>
+                <div class="text-[10px] text-gray-500 mt-1">Configure &amp; show</div>
+            </div>
+            <svg class="w-6 h-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            <div class="px-4 py-3 rounded-lg bg-violet-500/10 border border-violet-500/30 text-center">
+                <div class="text-sm font-semibold text-violet-400">Running</div>
+                <div class="text-[10px] text-gray-500 mt-1">Event loop active</div>
+            </div>
+            <svg class="w-6 h-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            <div class="px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/30 text-center">
+                <div class="text-sm font-semibold text-red-400">stop()</div>
+                <div class="text-[10px] text-gray-500 mt-1">Cleanup</div>
+            </div>
+        </div>
+
+        <pre class="code-block"><span class="kw">public class</span> <span class="type">MyApp</span> <span class="kw">extends</span> <span class="type">Application</span> {
+
+    <span class="kw">@Override</span>
+    <span class="kw">public void</span> <span class="fn">init</span>() <span class="kw">throws</span> <span class="type">Exception</span> {
+        <span class="cmt">// Called before start() — non-UI initialization</span>
+        <span class="cmt">// Load config, open databases, start services</span>
+    }
+
+    <span class="kw">@Override</span>
+    <span class="kw">public void</span> <span class="fn">start</span>(<span class="type">Window</span> window) <span class="kw">throws</span> <span class="type">Exception</span> {
+        <span class="cmt">// Configure and show the primary window</span>
+        window.<span class="fn">setTitle</span>(<span class="str">"My App"</span>);
+        window.<span class="fn">setSize</span>(800, 600);
+        window.<span class="fn">show</span>();
+    }
+
+    <span class="kw">@Override</span>
+    <span class="kw">public void</span> <span class="fn">stop</span>() <span class="kw">throws</span> <span class="type">Exception</span> {
+        <span class="cmt">// Cleanup — close resources, save state</span>
+    }
+
+    <span class="kw">public static void</span> <span class="fn">main</span>(<span class="type">String</span>[] args) {
+        <span class="fn">launch</span>(<span class="type">MyApp</span>.<span class="kw">class</span>, args);
+    }
+}</pre>
+    </div>
+
+    <!-- WindowEvent Type Hierarchy -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">WindowEvent Type Hierarchy</h2>
+        <p class="text-sm text-gray-500 mb-4">All window events extend the base <code class="text-violet-400">WindowEvent</code> and follow the JavaFX event type tree pattern.</p>
+
+        <div class="bg-gray-950/60 rounded-lg border border-gray-800 p-4">
+            <div class="space-y-1 text-[13px] font-mono">
+                <div class="text-emerald-400 font-semibold">WindowEvent.ANY</div>
+                <div class="ml-4 space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">DOCUMENT_READY</span>
+                        <span class="text-gray-600 text-[11px]">— page loaded, Document available</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">CLOSE_REQUEST</span>
+                        <span class="text-gray-600 text-[11px]">— user clicked close; consume() to prevent</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">RESIZED</span>
+                        <span class="text-gray-600 text-[11px]">— window size changed</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">MOVED</span>
+                        <span class="text-gray-600 text-[11px]">— window position changed</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">FOCUSED</span>
+                        <span class="text-gray-600 text-[11px]">— window gained focus</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">UNFOCUSED</span>
+                        <span class="text-gray-600 text-[11px]">— window lost focus</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">MAXIMIZED</span>
+                        <span class="text-gray-600 text-[11px]">— window maximized</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">MINIMIZED</span>
+                        <span class="text-gray-600 text-[11px]">— window minimized (iconified)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">RESTORED</span>
+                        <span class="text-gray-600 text-[11px]">— restored from maximized/minimized</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400">FULLSCREEN</span>
+                        <span class="text-gray-600 text-[11px]">— fullscreen toggled</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Handler Examples -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Event Handler Examples</h2>
+
+        <div class="space-y-4">
+            <!-- DOCUMENT_READY -->
+            <div>
+                <h3 class="text-sm font-semibold text-cyan-400 mb-2">DOCUMENT_READY — Most Important Event</h3>
+                <pre class="code-block"><span class="cmt">// Fires when the webview page has loaded and Document is available</span>
+window.<span class="fn">addEventHandler</span>(<span class="type">WindowEvent</span>.DOCUMENT_READY, e -> {
+    <span class="type">Document</span> doc = window.<span class="fn">getDocument</span>();
+    doc.<span class="fn">byId</span>(<span class="str">"app"</span>).<span class="fn">setInnerText</span>(<span class="str">"Ready!"</span>);
+    <span class="cmt">// Mount components, register IPC handlers, etc.</span>
+});</pre>
+            </div>
+
+            <!-- CLOSE_REQUEST -->
+            <div>
+                <h3 class="text-sm font-semibold text-cyan-400 mb-2">CLOSE_REQUEST — Prevent Close</h3>
+                <pre class="code-block"><span class="cmt">// Intercept the close request — consume() to prevent it</span>
+window.<span class="fn">addEventHandler</span>(<span class="type">WindowEvent</span>.CLOSE_REQUEST, e -> {
+    <span class="kw">if</span> (!canClose()) {
+        e.<span class="fn">consume</span>(); <span class="cmt">// prevents the window from closing</span>
+        <span class="fn">showConfirmDialog</span>();
+    }
+});</pre>
+            </div>
+
+            <!-- RESIZED / MOVED -->
+            <div>
+                <h3 class="text-sm font-semibold text-cyan-400 mb-2">RESIZED &amp; MOVED</h3>
+                <pre class="code-block"><span class="cmt">// React to size changes</span>
+window.<span class="fn">addEventHandler</span>(<span class="type">WindowEvent</span>.RESIZED, e -> {
+    System.out.<span class="fn">println</span>(<span class="str">"New size: "</span> + window.<span class="fn">getWidth</span>() + <span class="str">"x"</span> + window.<span class="fn">getHeight</span>());
+});
+
+<span class="cmt">// React to position changes</span>
+window.<span class="fn">addEventHandler</span>(<span class="type">WindowEvent</span>.MOVED, e -> {
+    System.out.<span class="fn">println</span>(<span class="str">"Moved to: "</span> + window.<span class="fn">getX</span>() + <span class="str">", "</span> + window.<span class="fn">getY</span>());
+});</pre>
+            </div>
+
+            <!-- Catch-all -->
+            <div>
+                <h3 class="text-sm font-semibold text-cyan-400 mb-2">ANY — Catch All Window Events</h3>
+                <pre class="code-block"><span class="cmt">// Catch every window event (like DomEvent.ANY for DOM events)</span>
+window.<span class="fn">addEventHandler</span>(<span class="type">WindowEvent</span>.ANY, e -> {
+    System.out.<span class="fn">println</span>(<span class="str">"Window event: "</span> + e.<span class="fn">getEventType</span>().<span class="fn">getName</span>());
+});</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Filters -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Event Filters (Capturing Phase)</h2>
+        <p class="text-sm text-gray-500 mb-3">Filters fire <strong>before</strong> handlers. Use <code class="text-violet-400">consume()</code> to block the event from reaching handlers.</p>
+        <pre class="code-block"><span class="cmt">// Filter fires BEFORE handlers — can block propagation</span>
+window.<span class="fn">addEventFilter</span>(<span class="type">WindowEvent</span>.CLOSE_REQUEST, e -> {
+    <span class="kw">if</span> (hasUnsavedChanges()) {
+        e.<span class="fn">consume</span>(); <span class="cmt">// blocks the close handler</span>
+        <span class="fn">promptSave</span>();
+    }
+});</pre>
+    </div>
+
+    <!-- Live Window State -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+                <h2 class="text-lg font-semibold text-white">Live Window State</h2>
+                <span id="we-current-state" class="px-3 py-1 rounded-full text-xs font-medium" style="background: rgba(52, 211, 153, 0.15); color: #34d399;">NORMAL</span>
+            </div>
+            <button id="we-clear-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Try minimizing, maximizing, or resizing the window to see state changes appear here in real time via <code class="text-violet-400">window.emit("window-state", ...)</code>.</p>
+        <div id="we-state-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[start]</span> <span class="text-gray-600">Listening for window state changes...</span></div>
+        </div>
+    </div>
+
+    <!-- windowStateProperty -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">windowStateProperty()</h2>
+        <p class="text-sm text-gray-500 mb-3">A read-only property that tracks the current window state. The showcase app pushes state changes to JS via <code class="text-violet-400">window.emit()</code>.</p>
+        <pre class="code-block"><span class="cmt">// Listen for window state changes from Java</span>
+window.<span class="fn">windowStateProperty</span>().<span class="fn">addListener</span>((obs, oldState, newState) -> {
+    System.out.<span class="fn">println</span>(<span class="str">"State: "</span> + oldState + <span class="str">" -&gt; "</span> + newState);
+
+    <span class="cmt">// Push to JS so the UI can react</span>
+    window.<span class="fn">emit</span>(<span class="str">"window-state"</span>, <span class="type">Json</span>.<span class="fn">object</span>()
+        .<span class="fn">add</span>(<span class="str">"state"</span>, newState.<span class="fn">name</span>())
+        .<span class="fn">toString</span>());
+});
+
+<span class="cmt">// JavaScript side:</span>
+<span class="cmt">// __jux.listen('window-state', (data) => { ... });</span></pre>
+    </div>
+</div>

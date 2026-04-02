@@ -1,0 +1,169 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Jux Toolkit</h1>
+            <p class="text-gray-500 mt-1">Build desktop apps with Java + HTML/CSS/JS — powered by native webviews</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-violet-500/20 text-violet-400 text-xs font-medium">v1.0</span>
+    </div>
+
+    <!-- Hero stats -->
+    <div class="grid grid-cols-5 gap-4">
+        <div class="demo-card text-center">
+            <div class="text-2xl font-bold text-violet-400">5</div>
+            <div class="text-xs text-gray-500 mt-1">Modules</div>
+        </div>
+        <div class="demo-card text-center">
+            <div id="w-class-count" class="text-2xl font-bold text-cyan-400">168+</div>
+            <div class="text-xs text-gray-500 mt-1">Public Classes</div>
+        </div>
+        <div class="demo-card text-center">
+            <div id="w-os" class="text-2xl font-bold text-emerald-400">—</div>
+            <div class="text-xs text-gray-500 mt-1">Platform</div>
+        </div>
+        <div class="demo-card text-center">
+            <div class="text-2xl font-bold text-amber-400">25</div>
+            <div class="text-xs text-gray-500 mt-1">JDK Version</div>
+        </div>
+        <div class="demo-card text-center">
+            <div id="w-arch" class="text-2xl font-bold text-pink-400">—</div>
+            <div class="text-xs text-gray-500 mt-1">Architecture</div>
+        </div>
+    </div>
+
+    <!-- Architecture diagram -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Module Architecture</h2>
+        <div class="grid grid-cols-5 gap-3 text-center text-xs">
+            <!-- Top row — user-facing -->
+            <div class="col-span-5 flex justify-center gap-3">
+                <div class="flex-1 max-w-[200px] p-3 rounded-lg bg-violet-500/10 border border-violet-500/30">
+                    <div class="font-semibold text-violet-400">jux-base</div>
+                    <div class="text-gray-500 mt-0.5">Properties, Collections, Bindings, JSON</div>
+                </div>
+                <div class="flex-1 max-w-[200px] p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                    <div class="font-semibold text-amber-400">jux-core</div>
+                    <div class="text-gray-500 mt-0.5">Platform, Annotations, Exceptions</div>
+                </div>
+                <div class="flex-1 max-w-[200px] p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30">
+                    <div class="font-semibold text-cyan-400">jux-dom</div>
+                    <div class="text-gray-500 mt-0.5">Document, Elements, Events, Components</div>
+                </div>
+                <div class="flex-1 max-w-[200px] p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                    <div class="font-semibold text-emerald-400">jux-ui</div>
+                    <div class="text-gray-500 mt-0.5">Application, Window, IPC, FFI Bridge</div>
+                </div>
+                <div class="flex-1 max-w-[200px] p-3 rounded-lg bg-pink-500/10 border border-pink-500/30">
+                    <div class="font-semibold text-pink-400">jux-net</div>
+                    <div class="text-gray-500 mt-0.5">Interceptors, Events, Utilities</div>
+                </div>
+            </div>
+
+            <!-- Dependency arrows -->
+            <div class="col-span-5 text-gray-600 py-1">
+                <div class="flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                    <span class="text-[10px] uppercase tracking-wider">depends on</span>
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                </div>
+            </div>
+
+            <!-- Bottom row — native -->
+            <div class="col-span-5 flex justify-center">
+                <div class="p-3 rounded-lg bg-gray-800/80 border border-gray-700 w-full max-w-[500px]">
+                    <div class="font-semibold text-gray-300">Native Layer (c-abi/)</div>
+                    <div class="text-gray-500 mt-0.5">Rust C ABI &rarr; Panama FFI &rarr; tao + wry &rarr; OS WebView</div>
+                    <div class="flex justify-center gap-6 mt-2 text-[10px] text-gray-600">
+                        <span>WebKit (macOS)</span>
+                        <span>WebView2 (Windows)</span>
+                        <span>WebKitGTK (Linux)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key features -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Key Features</h2>
+        <div class="grid grid-cols-3 gap-4">
+            <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-md bg-violet-500/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-white">Observable Properties</span>
+                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">JavaFX-style StringProperty, IntegerProperty, DoubleProperty with ChangeListener lambdas and bidirectional binding.</p>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-md bg-cyan-500/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-white">DOM Manipulation</span>
+                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">Selector-based DOM API with typed elements, events, transactions, and a full component system.</p>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-md bg-emerald-500/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-white">Native Webview</span>
+                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">OS-native WebView (not Chromium). Small binary, full DevTools, modern browser rendering.</p>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-md bg-pink-500/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-white">Network Interception</span>
+                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">Intercept, modify, block, redirect, or mock HTTP requests and responses from Java.</p>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-md bg-amber-500/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-white">Virtual Threads</span>
+                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">All IPC handlers run on virtual threads. Blocking I/O is safe — JDBC, file reads, HTTP calls.</p>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-md bg-gray-500/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-white">Zero Leak Guarantee</span>
+                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">PointerRegistry with PhantomReference GC safety net. AtomicLong.getAndSet(0) for exactly-once destruction.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick navigation -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Explore the Showcase</h2>
+        <p class="text-sm text-gray-500 mb-4">Click any section in the sidebar to see interactive demos with live code examples for every feature in the toolkit.</p>
+        <div class="flex flex-wrap gap-2">
+            <span class="tag badge-base">Properties</span>
+            <span class="tag badge-base">Bindings</span>
+            <span class="tag badge-base">Collections</span>
+            <span class="tag badge-base">JSON</span>
+            <span class="tag badge-core">Platform</span>
+            <span class="tag badge-dom">Document</span>
+            <span class="tag badge-dom">Element</span>
+            <span class="tag badge-dom">Events</span>
+            <span class="tag badge-dom">Components</span>
+            <span class="tag badge-ui">Window</span>
+            <span class="tag badge-ui">IPC</span>
+            <span class="tag badge-ui">Custom Chrome</span>
+            <span class="tag badge-net">Interceptors</span>
+            <span class="tag badge-net">Network Utils</span>
+        </div>
+    </div>
+</div>

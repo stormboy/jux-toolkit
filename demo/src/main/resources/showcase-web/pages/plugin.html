@@ -1,0 +1,127 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Plugin System</h1>
+            <p class="text-gray-500 mt-1">Extend applications with the Plugin interface, lifecycle callbacks, and IPC command routing</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Plugin Interface -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Plugin Interface</h2>
+        <p class="text-sm text-gray-500 mb-4">Plugins implement the <code class="text-violet-400">Plugin</code> interface. Each plugin has a unique name, an initialization callback, and an optional IPC command handler.</p>
+        <pre class="code-block"><span class="kw">public interface</span> <span class="type">Plugin</span> {
+
+    <span class="cmt">/** Unique name used for routing and diagnostics. */</span>
+    <span class="type">String</span> <span class="fn">name</span>();
+
+    <span class="cmt">/** Called when the plugin is registered. */</span>
+    <span class="kw">void</span> <span class="fn">onLoad</span>();
+
+    <span class="cmt">/** Called for IPC commands routed to this plugin. */</span>
+    <span class="kw">default</span> <span class="type">IpcResponse</span> <span class="fn">onCommand</span>(<span class="type">InvokeMessage</span> msg) {
+        <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">error</span>(<span class="str">"not handled"</span>);
+    }
+
+    <span class="cmt">/** Called on shutdown or when explicitly removed. */</span>
+    <span class="kw">default void</span> <span class="fn">onUnload</span>() {}
+}</pre>
+    </div>
+
+    <!-- Plugin Lifecycle -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Plugin Lifecycle</h2>
+        <p class="text-sm text-gray-500 mb-4">Plugins are registered with the application and receive lifecycle callbacks in order: <code class="text-violet-400">onLoad</code> at registration, <code class="text-violet-400">onCommand</code> for each routed IPC message, and <code class="text-violet-400">onUnload</code> at shutdown.</p>
+        <div class="flex items-center justify-center gap-3 mb-4">
+            <div class="px-4 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-center">
+                <div class="text-sm font-semibold text-emerald-400">onLoad()</div>
+                <div class="text-[10px] text-gray-500 mt-1">Plugin registered</div>
+            </div>
+            <svg class="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            <div class="px-4 py-3 rounded-lg bg-violet-500/10 border border-violet-500/30 text-center">
+                <div class="text-sm font-semibold text-violet-400">onCommand()</div>
+                <div class="text-[10px] text-gray-500 mt-1">IPC messages routed</div>
+            </div>
+            <svg class="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            <div class="px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/30 text-center">
+                <div class="text-sm font-semibold text-red-400">onUnload()</div>
+                <div class="text-[10px] text-gray-500 mt-1">Shutdown / removed</div>
+            </div>
+        </div>
+        <pre class="code-block"><span class="cmt">// Example: a logging plugin</span>
+<span class="kw">public class</span> <span class="type">LoggingPlugin</span> <span class="kw">implements</span> <span class="type">Plugin</span> {
+
+    @<span class="type">Override</span>
+    <span class="kw">public</span> <span class="type">String</span> <span class="fn">name</span>() {
+        <span class="kw">return</span> <span class="str">"logging"</span>;
+    }
+
+    @<span class="type">Override</span>
+    <span class="kw">public void</span> <span class="fn">onLoad</span>() {
+        System.out.<span class="fn">println</span>(<span class="str">"Logging plugin loaded"</span>);
+    }
+
+    @<span class="type">Override</span>
+    <span class="kw">public</span> <span class="type">IpcResponse</span> <span class="fn">onCommand</span>(<span class="type">InvokeMessage</span> msg) {
+        <span class="type">String</span> level = msg.<span class="fn">get</span>(<span class="str">"level"</span>, <span class="type">String</span>.<span class="kw">class</span>);
+        <span class="type">String</span> text = msg.<span class="fn">get</span>(<span class="str">"text"</span>, <span class="type">String</span>.<span class="kw">class</span>);
+        System.out.<span class="fn">println</span>(<span class="str">"["</span> + level + <span class="str">"] "</span> + text);
+        <span class="kw">return</span> <span class="type">IpcResponse</span>.<span class="fn">ok</span>(<span class="str">"logged"</span>);
+    }
+
+    @<span class="type">Override</span>
+    <span class="kw">public void</span> <span class="fn">onUnload</span>() {
+        System.out.<span class="fn">println</span>(<span class="str">"Logging plugin unloaded"</span>);
+    }
+}
+
+<span class="cmt">// Register the plugin with the application</span>
+app.<span class="fn">registerPlugin</span>(<span class="kw">new</span> <span class="type">LoggingPlugin</span>());
+
+<span class="cmt">// Remove the plugin explicitly (triggers onUnload)</span>
+app.<span class="fn">removePlugin</span>(<span class="str">"logging"</span>);</pre>
+    </div>
+
+    <!-- Default Methods -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Default Methods</h2>
+        <p class="text-sm text-gray-500 mb-4">The Plugin interface provides sensible defaults for optional callbacks. Only <code class="text-violet-400">name()</code> and <code class="text-violet-400">onLoad()</code> are required.</p>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div class="p-3 rounded-lg bg-violet-500/10 border border-violet-500/30">
+                <div class="text-sm font-semibold text-violet-400 mb-2">onCommand(msg)</div>
+                <div class="space-y-1 text-xs text-gray-400">
+                    <div>Default returns <code class="text-red-400">IpcResponse.error("not handled")</code></div>
+                    <div>Override to process IPC commands routed to this plugin</div>
+                    <div>Runs on a virtual thread — blocking I/O is safe</div>
+                </div>
+            </div>
+            <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                <div class="text-sm font-semibold text-red-400 mb-2">onUnload()</div>
+                <div class="space-y-1 text-xs text-gray-400">
+                    <div>Default is a no-op</div>
+                    <div>Override to release resources and close connections</div>
+                    <div>Called during app shutdown or explicit removal</div>
+                </div>
+            </div>
+        </div>
+        <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                <span class="text-xs text-amber-400">Plugin names must be unique across all plugins registered with a single application instance. The name is used for IPC command routing and diagnostics.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="plugin-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="plugin-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — explore the Plugin API documentation above</span></div>
+        </div>
+    </div>
+</div>

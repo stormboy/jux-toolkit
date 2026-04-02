@@ -1,0 +1,136 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Storage &amp; Console</h1>
+            <span class="tag badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500 mt-1">LocalStorage key-value editor and browser Console from Java</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-6">
+        <!-- LocalStorage -->
+        <div class="space-y-6">
+            <div class="demo-card">
+                <h2 class="text-lg font-semibold text-white mb-4">LocalStorage</h2>
+                <p class="text-sm text-gray-500 mb-4">Full localStorage API accessed from Java via <code class="text-cyan-400">document.localStorage()</code>.</p>
+
+                <div class="space-y-3">
+                    <div class="flex gap-2">
+                        <input id="storage-key" type="text" class="jux-input text-xs flex-1" value="demo-key" placeholder="Key">
+                        <input id="storage-value" type="text" class="jux-input text-xs flex-1" value="demo-value" placeholder="Value">
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="btn-storage-set" class="jux-btn jux-btn-sm jux-btn-accent">setItem()</button>
+                        <button id="btn-storage-get" class="jux-btn jux-btn-sm">getItem()</button>
+                        <button id="btn-storage-remove" class="jux-btn jux-btn-sm jux-btn-danger">removeItem()</button>
+                        <button id="btn-storage-clear" class="jux-btn jux-btn-sm jux-btn-danger">clear()</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-500 text-xs">Result:</span>
+                        <span id="storage-result" class="text-emerald-400 font-mono text-xs">--</span>
+                    </div>
+                    <div class="flex gap-2 items-center">
+                        <button id="btn-storage-length" class="jux-btn jux-btn-sm">length()</button>
+                        <input id="storage-key-index" type="number" class="jux-input text-xs w-16" value="0" min="0">
+                        <button id="btn-storage-key" class="jux-btn jux-btn-sm">key(index)</button>
+                        <button id="btn-storage-seed" class="jux-btn jux-btn-sm jux-btn-accent">Seed Data</button>
+                    </div>
+                </div>
+
+                <!-- Storage Table -->
+                <div class="mt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-semibold text-gray-300">Stored Items</h3>
+                        <span class="text-xs text-gray-500">Count: <span id="storage-count" class="text-white">0</span></span>
+                    </div>
+                    <table class="jux-table">
+                        <thead><tr><th>Key</th><th>Value</th></tr></thead>
+                        <tbody id="storage-table-body">
+                            <tr><td colspan="2" class="text-gray-600 text-center text-xs italic">Empty</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-gray-300 mb-2">LocalStorage Code</h2>
+                <pre class="code-block"><span class="type">LocalStorage</span> storage = document.<span class="fn">localStorage</span>();
+
+storage.<span class="fn">setItem</span>(<span class="str">"theme"</span>, <span class="str">"dark"</span>);
+<span class="type">String</span> theme = storage.<span class="fn">getItem</span>(<span class="str">"theme"</span>);
+storage.<span class="fn">removeItem</span>(<span class="str">"theme"</span>);
+
+<span class="kw">int</span> len = storage.<span class="fn">length</span>();
+<span class="type">String</span> key = storage.<span class="fn">key</span>(<span class="num">0</span>);
+storage.<span class="fn">clear</span>();</pre>
+            </div>
+        </div>
+
+        <!-- Console -->
+        <div class="space-y-6">
+            <div class="demo-card">
+                <h2 class="text-lg font-semibold text-white mb-4">Console</h2>
+                <p class="text-sm text-gray-500 mb-4">Browser console methods called from Java via <code class="text-cyan-400">document.console()</code>. Open DevTools (F12) to see output.</p>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-console-log" class="jux-btn jux-btn-sm justify-center">
+                        <span class="w-2 h-2 rounded-full bg-gray-400 inline-block"></span> log()
+                    </button>
+                    <button id="btn-console-warn" class="jux-btn jux-btn-sm justify-center">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> warn()
+                    </button>
+                    <button id="btn-console-error" class="jux-btn jux-btn-sm justify-center">
+                        <span class="w-2 h-2 rounded-full bg-red-400 inline-block"></span> error()
+                    </button>
+                    <button id="btn-console-info" class="jux-btn jux-btn-sm justify-center">
+                        <span class="w-2 h-2 rounded-full bg-blue-400 inline-block"></span> info()
+                    </button>
+                    <button id="btn-console-debug" class="jux-btn jux-btn-sm justify-center">
+                        <span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span> debug()
+                    </button>
+                    <button id="btn-console-clear" class="jux-btn jux-btn-sm jux-btn-danger justify-center">clear()</button>
+                </div>
+
+                <div class="mt-3 space-y-2">
+                    <h3 class="text-sm font-semibold text-gray-300">Advanced</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="btn-console-table" class="jux-btn jux-btn-sm">table()</button>
+                        <button id="btn-console-time" class="jux-btn jux-btn-sm">time('java-timer')</button>
+                        <button id="btn-console-timeend" class="jux-btn jux-btn-sm">timeEnd('java-timer')</button>
+                        <button id="btn-console-group" class="jux-btn jux-btn-sm">group/groupEnd</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-gray-300 mb-2">Console Code</h2>
+                <pre class="code-block"><span class="type">Console</span> console = document.<span class="fn">console</span>();
+
+console.<span class="fn">log</span>(<span class="str">"Hello"</span>, <span class="str">"World"</span>);
+console.<span class="fn">warn</span>(<span class="str">"Warning!"</span>);
+console.<span class="fn">error</span>(<span class="str">"Error!"</span>);
+console.<span class="fn">info</span>(<span class="str">"Info"</span>);
+console.<span class="fn">debug</span>(<span class="str">"Debug"</span>);
+console.<span class="fn">clear</span>();
+
+console.<span class="fn">table</span>(data);
+console.<span class="fn">time</span>(<span class="str">"label"</span>);
+console.<span class="fn">timeEnd</span>(<span class="str">"label"</span>);
+console.<span class="fn">group</span>(<span class="str">"label"</span>);
+console.<span class="fn">groupEnd</span>();</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Output Log</h2>
+            <button id="btn-clear-sc-log" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="sc-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[ready]</span> Storage &amp; Console page mounted</div>
+        </div>
+    </div>
+</div>

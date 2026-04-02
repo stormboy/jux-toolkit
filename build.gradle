@@ -1,0 +1,262 @@
+plugins {
+    id 'java'
+}
+
+group = 'xss.it'
+
+// ── Apply environment setup script (Rust, cbindgen, CMake automation) ──
+apply from: 'gradle/env-setup.gradle'
+
+allprojects {
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(25)
+        }
+    }
+}
+
+subprojects {
+    repositories {
+        mavenCentral()
+    }
+
+    // Javadoc with preview features needs extra flags; don't fail on warnings
+    tasks.withType(Javadoc).configureEach {
+        options.addStringOption('-release', '25')
+        options.addBooleanOption('-enable-preview', true)
+        options.addStringOption('Xdoclint:none', '-quiet')
+        failOnError = false
+    }
+}
+
+// ---------------------------------------------------------------------------
+//  buildAll — builds native libraries, copies them to jux-core resources,
+//  then builds and tests all Java modules.
+//
+//  Usage:  ./gradlew buildAll
+//          ./gradlew buildAll -PnativeOnly       (skip Java build)
+//          ./gradlew buildAll -PskipNative        (skip Cargo, Java only)
+//
+//  Environment:
+//          ./gradlew setupEnvironment             (install all prerequisites)
+//          ./gradlew envStatus                    (check what's installed)
+//          ./gradlew verifyEnvironment            (fail if anything missing)
+// ---------------------------------------------------------------------------
+
+/**
+ * Detect the current platform for native build output paths.
+ * Matches the convention in Platform.java: windows/macos/linux + x86_64/aarch64.
+ */
+def detectOs() {
+    def osName = System.getProperty('os.name', '').toLowerCase()
+    if (osName.contains('win')) return 'windows'
+    if (osName.contains('mac') || osName.contains('darwin')) return 'macos'
+    if (osName.contains('linux') || osName.contains('nux')) return 'linux'
+    return 'unknown'
+}
+
+def detectArch() {
+    def arch = System.getProperty('os.arch', '').toLowerCase()
+    if (arch.contains('amd64') || arch.contains('x86_64')) return 'x86_64'
+    if (arch.contains('aarch64') || arch.contains('arm64')) return 'aarch64'
+    return 'unknown'
+}
+
+// Eagerly resolve platform values — used by task closures below
+def platformOs = detectOs()
+def platformArch = detectArch()
+def platformLibName = switch (platformOs) {
+    case 'windows' -> 'jux.dll'
+    case 'macos'   -> 'libjux.dylib'
+    default        -> 'libjux.so'
+}
+def cargoOutDir = file("target/release")
+def resDir = "jux-core/src/main/resources/native/${platformOs}/${platformArch}"
+def binDir = "c-abi/bin/${platformOs}/${platformArch}"
+
+// -- Task: build the Rust C ABI crate via Cargo --
+tasks.register('buildNative', Exec) {
+    description = 'Build the native C ABI library via Cargo (release mode).'
+    group = 'build'
+    workingDir = file('c-abi')
+
+    // Ensure cargo bin is on PATH even if Rust was just installed
+    environment envWithCargo()
+
+    if (platformOs == 'windows') {
+        commandLine 'cmd', '/c', 'cargo', 'build', '--release'
+    } else {
+        commandLine 'cargo', 'build', '--release'
+    }
+
+    onlyIf { !project.hasProperty('skipNative') }
+}
+
+// -- Task: copy native lib to jux-core resources --
+tasks.register('copyNativeLib', Copy) {
+    description = 'Copy the built native library to jux-core resources.'
+    group = 'build'
+    dependsOn 'buildNative'
+
+    from(cargoOutDir) { include platformLibName }
+    into resDir
+
+    onlyIf {
+        !project.hasProperty('skipNative') &&
+        new File(cargoOutDir, platformLibName).exists()
+    }
+}
+
+// -- Task: archive copy to c-abi/bin/ --
+tasks.register('copyNativeLibToBin', Copy) {
+    description = 'Copy the built native library to c-abi/bin/ for archival.'
+    group = 'build'
+    dependsOn 'buildNative'
+
+    from(cargoOutDir) { include platformLibName }
+    into binDir
+
+    onlyIf {
+        !project.hasProperty('skipNative') &&
+        new File(cargoOutDir, platformLibName).exists()
+    }
+}
+
+// -- Task: build the native launcher via CMake --
+def launcherDir = file('jux-launcher')
+def launcherBuildDir = file('jux-launcher/build')
+def launcherExeName = platformOs == 'windows' ? 'jux-launcher.exe' : 'jux-launcher'
+def launcherOutDir = "c-abi/bin/${platformOs}/${platformArch}"
+
+tasks.register('cmakeLauncher', Exec) {
+    description = 'Configure the native launcher via CMake.'
+    group = 'build'
+    workingDir = launcherDir
+
+    // Use custom cmake path if it was installed by setupCmake to a non-PATH location
+    def cmakeExe = System.getProperty('cmake.path', 'cmake')
+
+    if (platformOs == 'windows') {
+        commandLine 'cmd', '/c', cmakeExe, '-B', 'build', '-DCMAKE_BUILD_TYPE=Release'
+    } else {
+        commandLine cmakeExe, '-B', 'build', '-DCMAKE_BUILD_TYPE=Release'
+    }
+
+    onlyIf { !project.hasProperty('skipNative') && launcherDir.exists() }
+}
+
+tasks.register('buildLauncher', Exec) {
+    description = 'Build the native launcher executable.'
+    group = 'build'
+    dependsOn 'cmakeLauncher'
+    workingDir = launcherDir
+
+    def cmakeExe = System.getProperty('cmake.path', 'cmake')
+
+    if (platformOs == 'windows') {
+        commandLine 'cmd', '/c', cmakeExe, '--build', 'build', '--config', 'Release'
+    } else {
+        commandLine cmakeExe, '--build', 'build', '--config', 'Release'
+    }
+
+    onlyIf { !project.hasProperty('skipNative') && launcherDir.exists() }
+}
+
+tasks.register('copyLauncher', Copy) {
+    description = 'Copy the launcher executable to c-abi/bin/.'
+    group = 'build'
+    dependsOn 'buildLauncher'
+
+    // CMake on Windows puts the binary under build/Release/
+    def releaseDir = new File(launcherBuildDir, 'Release')
+    def plainDir = launcherBuildDir
+
+    from(releaseDir) { include launcherExeName }
+    from(plainDir)   { include launcherExeName }
+    into launcherOutDir
+
+    onlyIf {
+        !project.hasProperty('skipNative') &&
+        (new File(releaseDir, launcherExeName).exists() ||
+         new File(plainDir, launcherExeName).exists())
+    }
+}
+
+// -- Task: copy launcher to jux-core resources (alongside jux.dll) --
+tasks.register('copyLauncherToResources', Copy) {
+    description = 'Copy the launcher executable to jux-core resources for JAR embedding.'
+    group = 'build'
+    dependsOn 'buildLauncher'
+
+    // Read from the CMake build output directly (same source as copyLauncher)
+    def releaseDir = new File(launcherBuildDir, 'Release')
+    def plainDir = launcherBuildDir
+
+    from(releaseDir) { include launcherExeName }
+    from(plainDir)   { include launcherExeName }
+    into resDir
+
+    onlyIf {
+        !project.hasProperty('skipNative') &&
+        (new File(releaseDir, launcherExeName).exists() ||
+         new File(plainDir, launcherExeName).exists())
+    }
+}
+
+// -- Task: buildAll --
+tasks.register('buildAll') {
+    description = 'Build native libs, launcher, copy to resources, build and test all Java modules.'
+    group = 'build'
+
+    dependsOn 'copyNativeLib', 'copyNativeLibToBin', 'copyLauncher', 'copyLauncherToResources'
+
+    if (!project.hasProperty('nativeOnly')) {
+        dependsOn subprojects.collect { it.tasks.matching { it.name == 'build' } }
+    }
+
+    doLast {
+        println ""
+        println "============================================"
+        println "  buildAll complete"
+        println "  Platform: ${platformOs}/${platformArch}"
+        println "  Native lib: ${platformLibName}"
+        println "  Launcher: ${launcherOutDir}/${launcherExeName}"
+        println "  Resource: ${resDir}/${platformLibName}"
+        println "============================================"
+    }
+}
+
+// ── Wire the root 'build' task to include everything in order ────
+//
+//  Order: buildNative → copyNativeLib / copyNativeLibToBin
+//         cmakeLauncher → buildLauncher → copyLauncher
+//         then Java compile → test for all subprojects
+//
+// The root 'build' task already depends on subproject builds via the
+// java plugin. We add the native + launcher tasks here so a plain
+// './gradlew build' does the full pipeline.
+
+tasks.named('build') {
+    dependsOn 'copyNativeLib', 'copyNativeLibToBin', 'copyLauncher', 'copyLauncherToResources'
+}
+
+// Ensure native lib is copied before jux-core processes resources
+// (the DLL is embedded in the JAR via src/main/resources/native/)
+project(':jux-core') {
+    tasks.configureEach { task ->
+        if (task.name in ['processResources', 'sourcesJar', 'jar', 'classes']) {
+            task.mustRunAfter rootProject.tasks.named('copyNativeLib')
+            task.mustRunAfter rootProject.tasks.named('copyLauncherToResources')
+        }
+    }
+}
+
+// Ensure all Java compiles wait for native artifacts
+subprojects {
+    tasks.configureEach { task ->
+        if (task.name == 'compileJava') {
+            task.mustRunAfter rootProject.tasks.named('copyNativeLib')
+            task.mustRunAfter rootProject.tasks.named('copyLauncher')
+        }
+    }
+}

@@ -1,0 +1,67 @@
+/*
+ * Copyright (c) 2026 XTREME SOFTWARE SOLUTIONS
+ *
+ * This file is part of Jux Toolkit.
+ *
+ * Jux Toolkit is dual-licensed:
+ *   - AGPL-3.0 for open-source use (see LICENSE)
+ *   - Commercial license for proprietary use (see LICENSE-COMMERCIAL.md)
+ *
+ * Unless you have a commercial license, you must comply with the AGPL-3.0.
+ */
+
+package xss.it.demo.pages;
+
+import xss.it.jux.core.annotation.Component;
+import xss.it.jux.dom.Document;
+import xss.it.jux.dom.Element;
+import xss.it.jux.dom.component.JuxComponent;
+import xss.it.jux.dom.event.MouseEvent;
+
+/**
+ * Demonstrates the Plugin system from jux-ui.
+ *
+ * <p>Shows the {@code Plugin} interface definition, plugin lifecycle callbacks
+ * ({@code onLoad}, {@code onCommand}, {@code onUnload}), and how to register
+ * plugins with the application.</p>
+ *
+ * @author XDSSWAR
+ * Created on 03/28/2026
+ * Project: jux-toolkit
+ */
+@Component(path = "pages/plugin.html")
+public class PluginPage extends JuxComponent {
+
+    /** Counter for log entries. */
+    private int logCounter = 0;
+
+    @Override
+    protected void onMount(Element root, Document document) {
+        Element logArea = document.byId("plugin-log");
+
+        appendLog(logArea, "Plugin page ready");
+
+        // ── Clear log ────────────────────────────────────────────────────
+        document.byId("plugin-log-clear").addEventHandler(MouseEvent.CLICK, e -> {
+            logArea.setInnerHtml("");
+            logCounter = 0;
+        });
+    }
+
+    /**
+     * Appends a timestamped entry to the log area.
+     *
+     * @param logArea the log element
+     * @param message the message to log
+     */
+    private void appendLog(Element logArea, String message) {
+        logCounter++;
+        Document document = getDocument();
+        logArea.appendHtml(
+                document.create("div").className("log-entry").children(
+                        document.create("span").className("log-time").text("[" + logCounter + "]"),
+                        document.create("span").text(" " + message)
+                )
+        );
+    }
+}

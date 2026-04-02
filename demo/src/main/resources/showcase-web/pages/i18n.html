@@ -1,0 +1,169 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Internationalization (i18n)</h1>
+            <span class="tag badge-core">jux-core</span>
+        </div>
+        <p class="text-gray-500 mt-1">ResourceBundle-based translations with live bidirectional locale switching</p>
+    </div>
+
+    <!-- Language Switcher -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">
+            <i class="fa-solid fa-language text-amber-400 mr-2"></i>
+            Language Switcher
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">Click a button to change the locale. The change propagates from JS to Java and back to all windows.</p>
+
+        <div class="flex gap-3 mb-6">
+            <button id="btn-en" class="jux-btn flex items-center gap-2">
+                <span class="text-lg">🇬🇧</span> English
+            </button>
+            <button id="btn-es" class="jux-btn flex items-center gap-2">
+                <span class="text-lg">🇪🇸</span> Español
+            </button>
+            <button id="btn-fr" class="jux-btn flex items-center gap-2">
+                <span class="text-lg">🇫🇷</span> Français
+            </button>
+            <button id="btn-de" class="jux-btn flex items-center gap-2">
+                <span class="text-lg">🇩🇪</span> Deutsch
+            </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span class="text-gray-500 text-sm">Active Locale:</span>
+            <span id="active-locale" class="px-3 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-400">en</span>
+        </div>
+    </div>
+
+    <!-- Live Translated Content (server-side %{key} placeholders) -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">
+            <i class="fa-solid fa-file-lines text-cyan-400 mr-2"></i>
+            Template Placeholders <code class="text-xs text-gray-500 ml-2">%{key}</code>
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">These values were resolved from <code class="text-amber-400">ResourceBundle</code> at template load time and update live via <code class="text-amber-400">data-i18n</code> markers.</p>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div class="rounded-lg bg-gray-800/50 p-4 border border-gray-700/50">
+                <div class="text-xs text-gray-500 mb-1 font-mono">%{demo.title}</div>
+                <div class="text-white font-medium">%{demo.title}</div>
+            </div>
+            <div class="rounded-lg bg-gray-800/50 p-4 border border-gray-700/50">
+                <div class="text-xs text-gray-500 mb-1 font-mono">%{welcome}</div>
+                <div class="text-white font-medium">%{welcome}</div>
+            </div>
+            <div class="rounded-lg bg-gray-800/50 p-4 border border-gray-700/50">
+                <div class="text-xs text-gray-500 mb-1 font-mono">%{demo.card.title}</div>
+                <div class="text-white font-medium">%{demo.card.title}</div>
+            </div>
+            <div class="rounded-lg bg-gray-800/50 p-4 border border-gray-700/50">
+                <div class="text-xs text-gray-500 mb-1 font-mono">%{lang.current}</div>
+                <div class="text-white font-medium">%{lang.current}</div>
+            </div>
+        </div>
+
+        <div class="rounded-lg bg-gray-800/50 p-4 border border-gray-700/50 mt-4">
+            <div class="text-xs text-gray-500 mb-1 font-mono">%{demo.card.body}</div>
+            <div class="text-white text-sm">%{demo.card.body}</div>
+        </div>
+    </div>
+
+    <!-- Translated Attributes -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">
+            <i class="fa-solid fa-tag text-violet-400 mr-2"></i>
+            Attribute Placeholders
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">Placeholders in attributes like <code class="text-amber-400">placeholder</code> and <code class="text-amber-400">title</code> are also resolved and updated on locale change.</p>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block font-mono">placeholder="%{search.hint}"</label>
+                <input type="text" placeholder="%{search.hint}" class="jux-input w-full">
+            </div>
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block font-mono">title="%{app.title}"</label>
+                <div title="%{app.title}" class="px-4 py-2 rounded bg-gray-700/50 text-white text-sm cursor-help border border-gray-600/50">
+                    Hover me to see the translated title
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Translated Buttons -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">
+            <i class="fa-solid fa-square-check text-emerald-400 mr-2"></i>
+            Translated UI Elements
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">Buttons and labels with <code class="text-amber-400">%{key}</code> placeholders update automatically.</p>
+
+        <div class="flex gap-3">
+            <button class="jux-btn jux-btn-accent">%{button.save}</button>
+            <button class="jux-btn">%{button.cancel}</button>
+            <button class="jux-btn" style="border-color: rgba(239,68,68,0.3); color: rgb(248,113,113);">%{button.delete}</button>
+        </div>
+
+        <div class="flex gap-6 mt-4">
+            <span class="text-sm text-gray-400"><i class="fa-solid fa-house mr-1"></i> %{nav.home}</span>
+            <span class="text-sm text-gray-400"><i class="fa-solid fa-gear mr-1"></i> %{nav.settings}</span>
+            <span class="text-sm text-gray-400"><i class="fa-solid fa-circle-info mr-1"></i> %{nav.about}</span>
+        </div>
+    </div>
+
+    <!-- Java-side Parameterized Message -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">
+            <i class="fa-solid fa-code text-violet-400 mr-2"></i>
+            MessageFormat Parameters
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">The <code class="text-amber-400">I18n.get(key, args...)</code> method supports <code class="text-amber-400">MessageFormat</code> placeholders like <code class="text-cyan-400">{0}</code>.</p>
+
+        <div class="flex items-center gap-3 mb-4">
+            <label class="text-gray-500 text-sm">Your name:</label>
+            <input id="greeting-name" type="text" value="World" class="jux-input w-48">
+            <button id="btn-greet" class="jux-btn jux-btn-accent">Greet</button>
+        </div>
+
+        <div class="rounded-lg bg-gray-800/50 p-4 border border-gray-700/50">
+            <div class="text-xs text-gray-500 mb-1 font-mono">I18n.get("greeting", name)</div>
+            <div id="greeting-result" class="text-white font-medium text-lg">--</div>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-2">
+            <i class="fa-solid fa-terminal text-gray-400 mr-2"></i>
+            Locale Change Log
+        </h2>
+        <div id="i18n-log" class="log-area" style="height: 120px;"></div>
+    </div>
+
+    <!-- Code Example -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">
+            <i class="fa-solid fa-book text-gray-400 mr-2"></i>
+            Usage
+        </h2>
+
+        <pre class="code-block"><span class="cmt">// Application.init()</span>
+<span class="type">I18n</span>.<span class="fn">configure</span>(<span class="str">"messages"</span>, <span class="type">Locale</span>.<span class="fn">ENGLISH</span>);
+
+<span class="cmt">// In HTML template:</span>
+<span class="str">&lt;p&gt;%{welcome}&lt;/p&gt;</span>
+<span class="str">&lt;input placeholder="%{search.hint}"&gt;</span>
+
+<span class="cmt">// From Java — change locale</span>
+<span class="type">I18n</span>.<span class="fn">getInstance</span>().<span class="fn">setLocale</span>(<span class="type">Locale</span>.<span class="fn">FRENCH</span>);
+
+<span class="cmt">// From JavaScript — change locale</span>
+<span class="fn">__jux</span>.<span class="fn">i18n</span>.<span class="fn">setLocale</span>(<span class="str">"es"</span>);
+
+<span class="cmt">// Parameterized messages</span>
+<span class="type">String</span> msg = <span class="type">I18n</span>.<span class="fn">getInstance</span>().<span class="fn">get</span>(<span class="str">"greeting"</span>, <span class="str">"Alice"</span>);
+<span class="cmt">// → "Hello, Alice!" (en) / "¡Hola, Alice!" (es)</span></pre>
+    </div>
+</div>

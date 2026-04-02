@@ -1,0 +1,163 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Bindings</h1>
+            <p class="text-gray-500 mt-1">Unidirectional, bidirectional, and computed bindings between properties</p>
+        </div>
+        <span class="tag badge-base">jux-base</span>
+    </div>
+
+    <!-- Code Example -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Usage Pattern</h2>
+        <pre class="code-block"><span class="cmt">// Bidirectional — changes reflect both ways</span>
+<span class="type">SimpleStringProperty</span> a = <span class="kw">new</span> <span class="type">SimpleStringProperty</span>(<span class="str">"sync"</span>);
+<span class="type">SimpleStringProperty</span> b = <span class="kw">new</span> <span class="type">SimpleStringProperty</span>();
+a.<span class="fn">bindBidirectional</span>(b);
+
+<span class="cmt">// Computed binding — auto-updates when dependencies change</span>
+<span class="type">StringBinding</span> full = <span class="type">Bindings</span>.<span class="fn">createStringBinding</span>(
+    () -> first.<span class="fn">getValue</span>() + <span class="str">" "</span> + last.<span class="fn">getValue</span>(),
+    first, last
+);</pre>
+    </div>
+
+    <!-- Bidirectional Binding -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Bidirectional Binding</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">bindBidirectional()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Two properties are bound together. Changing either one updates the other.</p>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Property A</label>
+                <input id="bind-bidi-a" type="text" class="jux-input" placeholder="Type here..." />
+                <div class="mt-1.5 text-xs text-gray-600">Value: <span id="bind-bidi-display-a" class="text-violet-400">--</span></div>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Property B (bidirectional)</label>
+                <input id="bind-bidi-b" type="text" class="jux-input" placeholder="Or type here..." />
+                <div class="mt-1.5 text-xs text-gray-600">Value: <span id="bind-bidi-display-b" class="text-violet-400">--</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unidirectional Binding -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Unidirectional Binding</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">bind()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">The mirror property follows the source. Manual set on the mirror throws IllegalStateException while bound.</p>
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Source</label>
+                <input id="bind-uni-source" type="text" class="jux-input" placeholder="Source value..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Mirror (read-only while bound)</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="bind-uni-mirror" class="text-emerald-400">--</span>
+                </div>
+            </div>
+            <div class="flex flex-col justify-end gap-2">
+                <div class="text-xs text-gray-600">Status: <span id="bind-uni-status" class="text-emerald-400">--</span></div>
+                <button id="bind-uni-unbind" class="jux-btn jux-btn-sm">Unbind</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Computed String Binding -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Computed StringBinding</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">createStringBinding()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">A binding that concatenates firstName and lastName automatically.</p>
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">First Name</label>
+                <input id="bind-first-name" type="text" class="jux-input" placeholder="First..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Last Name</label>
+                <input id="bind-last-name" type="text" class="jux-input" placeholder="Last..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Full Name (computed)</label>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 text-sm">
+                    <span id="bind-full-name" class="text-amber-400 font-medium">--</span>
+                </div>
+            </div>
+        </div>
+        <pre class="code-block mt-4"><span class="type">StringBinding</span> fullName = <span class="type">Bindings</span>.<span class="fn">createStringBinding</span>(
+    () -> firstName.<span class="fn">getValue</span>() + <span class="str">" "</span> + lastName.<span class="fn">getValue</span>(),
+    firstName, lastName
+);
+<span class="cmt">// fullName auto-updates whenever firstName or lastName changes</span></pre>
+    </div>
+
+    <!-- Boolean Logic Bindings -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Boolean Logic Bindings</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-pink-500/20 text-pink-400">and() / or() / not()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Click the buttons to toggle boolean values. Computed bindings update in real time.</p>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div class="flex items-center gap-3">
+                <button id="bind-bool-a" class="jux-btn jux-btn-sm jux-btn-accent">Toggle A</button>
+                <span class="text-xs text-gray-500">A =</span>
+                <span id="bind-bool-a-val" class="text-sm font-mono font-semibold text-red-400">false</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="bind-bool-b" class="jux-btn jux-btn-sm jux-btn-accent">Toggle B</button>
+                <span class="text-xs text-gray-500">B =</span>
+                <span id="bind-bool-b-val" class="text-sm font-mono font-semibold text-red-400">false</span>
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4">
+            <div class="bg-gray-950/60 border border-gray-800 rounded-md p-3 text-center">
+                <div class="text-xs text-gray-500 mb-1">A AND B</div>
+                <span id="bind-and-result" class="text-lg font-mono font-bold text-red-400">false</span>
+            </div>
+            <div class="bg-gray-950/60 border border-gray-800 rounded-md p-3 text-center">
+                <div class="text-xs text-gray-500 mb-1">A OR B</div>
+                <span id="bind-or-result" class="text-lg font-mono font-bold text-red-400">false</span>
+            </div>
+            <div class="bg-gray-950/60 border border-gray-800 rounded-md p-3 text-center">
+                <div class="text-xs text-gray-500 mb-1">NOT A</div>
+                <span id="bind-not-result" class="text-lg font-mono font-bold text-emerald-400">true</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- size() / isEmpty() Bindings -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">List Size &amp; Empty Bindings</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">size() / isEmpty()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Bindings that track the size and emptiness of an ObservableList.</p>
+        <div class="flex items-center gap-3 mb-4">
+            <button id="bind-list-add" class="jux-btn jux-btn-accent jux-btn-sm">+ Add Item</button>
+            <button id="bind-list-remove" class="jux-btn jux-btn-sm">- Remove Last</button>
+            <button id="bind-list-clear" class="jux-btn jux-btn-sm jux-btn-danger">Clear All</button>
+            <div class="ml-auto flex items-center gap-4 text-xs">
+                <span class="text-gray-500">size() = <span id="bind-list-size" class="text-cyan-400 font-mono font-semibold">0</span></span>
+                <span class="text-gray-500">isEmpty() = <span id="bind-list-empty" class="text-red-400 font-mono font-semibold">true</span></span>
+            </div>
+        </div>
+        <div id="bind-list-items" class="min-h-[40px] bg-gray-950/40 border border-gray-800 rounded-md p-3">
+            <span class="text-gray-600 text-xs italic">Empty list</span>
+        </div>
+        <pre class="code-block mt-4"><span class="type">ObservableList</span>&lt;<span class="type">String</span>&gt; items = <span class="type">JuxCollections</span>.<span class="fn">observableArrayList</span>();
+<span class="type">IntegerBinding</span> size = <span class="type">Bindings</span>.<span class="fn">size</span>(items);
+<span class="type">BooleanBinding</span> empty = <span class="type">Bindings</span>.<span class="fn">isEmpty</span>(items);
+
+items.<span class="fn">add</span>(<span class="str">"hello"</span>);   <span class="cmt">// size.get() == 1, empty.get() == false</span>
+items.<span class="fn">clear</span>();         <span class="cmt">// size.get() == 0, empty.get() == true</span></pre>
+    </div>
+</div>

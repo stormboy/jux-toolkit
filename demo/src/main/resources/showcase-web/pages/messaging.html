@@ -1,0 +1,188 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Messaging</h1>
+            <p class="text-gray-500 mt-1">Bidirectional fire-and-forget messaging: window.on() / window.send() &amp; __jux.on() / __jux.send()</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Messaging Overview -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Messaging vs IPC Commands</h2>
+        <div class="flex items-center justify-center gap-3 mb-4">
+            <div class="px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-center">
+                <div class="text-sm font-semibold text-amber-400">JavaScript</div>
+                <div class="text-[10px] text-gray-500 mt-1">__jux.send() / __jux.on()</div>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1">
+                    <svg class="w-5 h-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    <span class="text-[10px] text-emerald-500">send</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="text-[10px] text-cyan-500">send</span>
+                    <svg class="w-5 h-5 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M11 17l-5-5m0 0l5-5m-5 5h12"/></svg>
+                </div>
+            </div>
+            <div class="px-4 py-3 rounded-lg bg-violet-500/10 border border-violet-500/30 text-center">
+                <div class="text-sm font-semibold text-violet-400">Java</div>
+                <div class="text-[10px] text-gray-500 mt-1">window.on() / window.send()</div>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div class="p-3 rounded-lg bg-gray-900/40 border border-gray-800">
+                <div class="text-xs font-semibold text-gray-400 mb-2">command() / invoke() &mdash; Request/Response</div>
+                <div class="text-xs text-gray-600">JS sends, Java responds with a Promise. Like an HTTP request.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/30">
+                <div class="text-xs font-semibold text-emerald-400 mb-2">on() / send() &mdash; Fire-and-Forget</div>
+                <div class="text-xs text-gray-400">Both sides can send. No response expected. Like events or WebSocket messages.</div>
+            </div>
+        </div>
+        <pre class="code-block"><span class="cmt">// Java side</span>
+window.<span class="fn">on</span>(<span class="str">"user:action"</span>, msg -> {
+    <span class="type">String</span> action = msg.<span class="fn">getString</span>(<span class="str">"action"</span>);
+    System.out.<span class="fn">println</span>(<span class="str">"User did: "</span> + action);
+});
+window.<span class="fn">send</span>(<span class="str">"data:update"</span>, <span class="type">Map</span>.<span class="fn">of</span>(<span class="str">"count"</span>, 42));
+
+<span class="cmt">// JS side</span>
+__jux.<span class="fn">on</span>(<span class="str">'data:update'</span>, (data) => console.<span class="fn">log</span>(data.count));
+__jux.<span class="fn">send</span>(<span class="str">'user:action'</span>, { action: <span class="str">'click'</span> });</pre>
+    </div>
+
+    <!-- JS → Java Demo -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">JS &rarr; Java (send)</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">__jux.send()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Sends a fire-and-forget message from JS to Java via <code class="text-violet-400">__jux.send('channel', data)</code>. Java receives it in <code class="text-violet-400">window.on()</code>.</p>
+        <div class="flex gap-3 mb-3">
+            <input id="msg-js-input" type="text" class="jux-input flex-1" value="Hello from JS!" placeholder="Message to send..." />
+            <button id="msg-js-send-btn" class="jux-btn jux-btn-accent">Send to Java</button>
+        </div>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">Java received:</span>
+            <span id="msg-js-result" class="text-sm font-mono text-gray-600 ml-2">Waiting...</span>
+        </div>
+    </div>
+
+    <!-- Java → JS Demo -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Java &rarr; JS (send)</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">window.send()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Triggers Java to send a message via <code class="text-violet-400">window.send('channel', data)</code>. JS receives it in <code class="text-violet-400">__jux.on()</code>.</p>
+        <div class="flex gap-3 mb-3">
+            <input id="msg-java-input" type="text" class="jux-input flex-1" value="Hello from Java!" placeholder="Data to send..." />
+            <button id="msg-java-send-btn" class="jux-btn jux-btn-accent">Trigger Java Send</button>
+        </div>
+        <div class="bg-gray-950/60 border border-gray-800 rounded-md px-4 py-2.5">
+            <span class="text-xs text-gray-500">JS received:</span>
+            <span id="msg-java-result" class="text-sm font-mono text-gray-600 ml-2">Listening...</span>
+        </div>
+    </div>
+
+    <!-- Once Demo -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">One-Time Listener (once)</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">window.once() / __jux.once()</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">Registers a handler that fires only once, then auto-removes. Click multiple times &mdash; only the first triggers.</p>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+                <div class="text-xs text-gray-500 mb-1">JS &rarr; Java (once)</div>
+                <button id="msg-once-js-btn" class="jux-btn jux-btn-accent w-full">Send Once to Java</button>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 mt-2">
+                    <span id="msg-once-js-result" class="text-xs font-mono text-gray-600">Not fired yet</span>
+                </div>
+            </div>
+            <div>
+                <div class="text-xs text-gray-500 mb-1">Java &rarr; JS (once)</div>
+                <button id="msg-once-java-btn" class="jux-btn jux-btn-accent w-full">Trigger Java Once</button>
+                <div class="bg-gray-950/60 border border-gray-800 rounded-md px-3 py-2 mt-2">
+                    <span id="msg-once-java-result" class="text-xs font-mono text-gray-600">Not fired yet</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ping-Pong Demo -->
+    <div class="demo-card">
+        <div class="flex items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-white">Ping-Pong (bidirectional)</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-400">full round-trip</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">JS sends "ping" to Java, Java responds with "pong" back to JS &mdash; all via fire-and-forget messaging (no Promises).</p>
+        <div class="flex gap-3 mb-3">
+            <button id="msg-ping-btn" class="jux-btn jux-btn-accent">Send Ping</button>
+            <span id="msg-ping-counter" class="text-sm font-mono text-gray-500 self-center">0 round-trips</span>
+        </div>
+        <div id="msg-ping-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready &mdash; click Ping to start</span></div>
+        </div>
+    </div>
+
+    <!-- API Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Messaging API Reference</h2>
+        <div class="overflow-hidden rounded-lg border border-gray-800 mb-4">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-900/60">
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Java (Window)</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">JavaScript (__jux)</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">window.on(ch, handler)</td>
+                        <td class="px-4 py-2 font-mono text-amber-400">__jux.on(ch, callback)</td>
+                        <td class="px-4 py-2 text-gray-400">Listen for messages on a channel</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">window.once(ch, handler)</td>
+                        <td class="px-4 py-2 font-mono text-amber-400">__jux.once(ch, callback)</td>
+                        <td class="px-4 py-2 text-gray-400">One-time listener, auto-removes after first fire</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">window.send(ch, data)</td>
+                        <td class="px-4 py-2 font-mono text-amber-400">__jux.send(ch, data)</td>
+                        <td class="px-4 py-2 text-gray-400">Send fire-and-forget message to the other side</td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">reg.remove()</td>
+                        <td class="px-4 py-2 font-mono text-amber-400">unlisten()</td>
+                        <td class="px-4 py-2 text-gray-400">Remove a registered listener</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <pre class="code-block"><span class="cmt">// Message class — access payload fields</span>
+window.<span class="fn">on</span>(<span class="str">"user:profile"</span>, msg -> {
+    <span class="type">String</span> ch = msg.<span class="fn">channel</span>();                 <span class="cmt">// "user:profile"</span>
+    <span class="type">String</span> name = msg.<span class="fn">getString</span>(<span class="str">"name"</span>);       <span class="cmt">// required</span>
+    <span class="kw">int</span> age = msg.<span class="fn">getInt</span>(<span class="str">"age"</span>);                <span class="cmt">// required</span>
+    <span class="type">Optional</span>&lt;<span class="type">String</span>&gt; bio = msg.<span class="fn">getOptional</span>(<span class="str">"bio"</span>, <span class="type">String</span>.<span class="kw">class</span>);
+    <span class="type">JsonObject</span> raw = msg.<span class="fn">payload</span>();            <span class="cmt">// full JsonObject</span>
+});</pre>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Message Log</h2>
+            <button id="msg-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="msg-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready &mdash; try the demos above</span></div>
+        </div>
+    </div>
+</div>
+

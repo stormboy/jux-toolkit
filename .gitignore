@@ -1,0 +1,35 @@
+# Gradle
+/.gradle/
+*/.gradle/
+/build/
+*/build/
+
+# IDE
+/.idea/
+*.iml
+
+# Rust/Cargo
+/target/
+c-abi/target/
+
+# Native binaries (built, not committed — use buildAll to regenerate)
+jux-core/src/main/resources/native/
+c-abi/bin/
+c-abi/include/jux.h
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Claude
+/.claude/
+
+# Misc
+*.log
+*.tmp
+/gradle/
+CLAUDE.md
+/json/
+/ref/
+/jfx/
+/Documentation/features/

@@ -1,0 +1,52 @@
+[package]
+name = "jux-c-abi"
+version = "0.1.0"
+edition = "2021"
+description = "C ABI bindings for wry/tao — used by Jux's Panama FFI layer"
+publish = false
+
+[lib]
+name = "jux"
+crate-type = ["cdylib"]
+
+[dependencies]
+wry = { version = "0.49", features = ["devtools"] }
+tao = { version = "0.33", features = ["rwh_06"] }
+muda = "0.17"
+tray-icon = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+env_logger = "0.11"
+dirs-next = "2.0"
+raw-window-handle = "0.6"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+once_cell = "1"
+rfd = "0.15"
+notify-rust = "4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Controls",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Shell",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_LibraryLoader",
+] }
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Variant",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_System_Com_StructuredStorage",
+] }
+tauri-winrt-notification = "0.7"
+
+[build-dependencies]
+cbindgen = "0.27"
+embed-resource = "3"

@@ -1,0 +1,176 @@
+<div class="p-8 space-y-6 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Advanced Events</h1>
+            <span class="badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500">EventRegistration.remove(), event.consume(), filter vs handler, and EventType hierarchy</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- DEMO 1: EventRegistration.remove() -->
+    <!-- ============================================================ -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h2 class="text-sm font-semibold text-white">1. Handler Removal via EventRegistration</h2>
+                <p class="text-xs text-gray-500 mt-1">Register a handler, then remove it dynamically</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-gray-500">Status: <span id="ea-remove-status" class="font-mono text-emerald-400">ACTIVE</span></span>
+                <button id="ea-clear-remove-log" class="jux-btn text-xs">Clear</button>
+            </div>
+        </div>
+
+        <pre class="code-block mb-4"><span class="type">EventRegistration</span> reg = element.<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; { ... });
+<span class="cmt">// Later, remove the handler:</span>
+reg.<span class="fn">remove</span>();  <span class="cmt">// handler no longer fires</span></pre>
+
+        <div class="flex items-center gap-4 mb-3">
+            <div id="ea-remove-target"
+                 class="px-6 py-3 rounded-lg bg-violet-500/20 border border-violet-500/40 text-violet-400 text-sm font-medium cursor-pointer hover:bg-violet-500/30 transition-colors select-none">
+                Click Me (target)
+            </div>
+            <button id="ea-remove-toggle" class="jux-btn-accent text-xs">Remove Handler</button>
+        </div>
+
+        <div id="ea-remove-log" class="log-area h-24 overflow-y-auto"></div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- DEMO 2: event.consume() -->
+    <!-- ============================================================ -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h2 class="text-sm font-semibold text-white">2. Event Consumption (event.consume())</h2>
+                <p class="text-xs text-gray-500 mt-1">Child consumes event to prevent parent from receiving it</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-gray-500">Consume: <span id="ea-consume-status" class="font-mono text-gray-600">OFF</span></span>
+                <button id="ea-clear-consume-log" class="jux-btn text-xs">Clear</button>
+            </div>
+        </div>
+
+        <pre class="code-block mb-4"><span class="cmt">// Child handler can stop propagation to parent</span>
+child.<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; {
+    e.<span class="fn">consume</span>();  <span class="cmt">// parent handler will NOT fire</span>
+});</pre>
+
+        <div class="flex items-center gap-4 mb-3">
+            <!-- Nested parent/child divs -->
+            <div id="ea-consume-parent"
+                 class="p-6 rounded-lg bg-cyan-500/10 border border-cyan-500/30 cursor-pointer select-none">
+                <div class="text-xs text-cyan-400 mb-2">Parent (click me)</div>
+                <div id="ea-consume-child"
+                     class="px-6 py-3 rounded-lg bg-violet-500/20 border border-violet-500/40 text-violet-400 text-sm font-medium cursor-pointer hover:bg-violet-500/30 transition-colors">
+                    Child (click me)
+                </div>
+            </div>
+            <button id="ea-consume-toggle" class="jux-btn-accent text-xs">Enable Consume</button>
+        </div>
+
+        <div id="ea-consume-log" class="log-area h-28 overflow-y-auto"></div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- DEMO 3: addEventFilter vs addEventHandler -->
+    <!-- ============================================================ -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h2 class="text-sm font-semibold text-white">3. Filter (Capture) vs Handler (Bubble)</h2>
+                <p class="text-xs text-gray-500 mt-1">Filters fire during capture phase (top-down), handlers during bubble phase (bottom-up)</p>
+            </div>
+            <button id="ea-clear-filter-log" class="jux-btn text-xs">Clear</button>
+        </div>
+
+        <pre class="code-block mb-4"><span class="cmt">// FILTER fires FIRST (capture phase, top-down)</span>
+parent.<span class="fn">addEventFilter</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; { <span class="cmt">/* 1st */</span> });
+
+<span class="cmt">// HANDLER fires AFTER (bubble phase, bottom-up)</span>
+child.<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; { <span class="cmt">/* 2nd */</span> });
+parent.<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; { <span class="cmt">/* 3rd */</span> });</pre>
+
+        <div class="mb-3">
+            <div class="text-xs text-gray-500 mb-2">Click the child element to see the execution order:</div>
+            <div id="ea-filter-parent"
+                 class="p-6 rounded-lg bg-emerald-500/10 border border-emerald-500/30 cursor-pointer select-none">
+                <div class="text-xs text-emerald-400 mb-2">Parent (filter + handler)</div>
+                <div id="ea-filter-child"
+                     class="px-6 py-3 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-400 text-sm font-medium cursor-pointer hover:bg-amber-500/30 transition-colors">
+                    Child (filter + handler)
+                </div>
+            </div>
+        </div>
+
+        <div class="p-2 rounded bg-gray-800/60 text-[10px] text-gray-500 mb-3">
+            Expected order: <strong class="text-emerald-400">Parent FILTER</strong>
+            &rarr; <strong class="text-amber-400">Child FILTER</strong>
+            &rarr; <strong class="text-amber-400">Child HANDLER</strong>
+            &rarr; <strong class="text-emerald-400">Parent HANDLER</strong>
+        </div>
+
+        <div id="ea-filter-log" class="log-area h-32 overflow-y-auto"></div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- DEMO 4: EventType Hierarchy -->
+    <!-- ============================================================ -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h2 class="text-sm font-semibold text-white">4. EventType Hierarchy &amp; Catch-All Handlers</h2>
+                <p class="text-xs text-gray-500 mt-1">Registering on a parent type catches all child types</p>
+            </div>
+            <button id="ea-clear-hierarchy-log" class="jux-btn text-xs">Clear</button>
+        </div>
+
+        <pre class="code-block mb-4"><span class="cmt">// Catch ALL DOM events on an element</span>
+element.<span class="fn">addEventHandler</span>(<span class="type">DomEvent</span>.ANY, e -&gt; { ... });
+
+<span class="cmt">// Catch all mouse events (CLICK, DBLCLICK, MOUSEMOVE, etc.)</span>
+element.<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.ANY, e -&gt; { ... });
+
+<span class="cmt">// Catch only CLICK specifically</span>
+element.<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; { ... });</pre>
+
+        <div class="grid grid-cols-2 gap-6">
+            <!-- Left: hierarchy tree -->
+            <div>
+                <div class="text-xs text-gray-500 mb-2">Full Event Type Tree</div>
+                <div class="text-xs font-mono space-y-0.5 p-3 rounded bg-gray-800/60">
+                    <div class="text-gray-300">Event.ROOT</div>
+                    <div class="ml-4 text-cyan-400">DomEvent.ANY</div>
+                    <div class="ml-8 text-violet-400">MouseEvent.ANY</div>
+                    <div class="ml-12 text-violet-300">CLICK, DBLCLICK, MOUSEDOWN, MOUSEUP</div>
+                    <div class="ml-12 text-violet-300">MOUSEMOVE, MOUSEENTER, MOUSELEAVE</div>
+                    <div class="ml-12 text-violet-300">CONTEXTMENU</div>
+                    <div class="ml-8 text-emerald-400">KeyEvent.ANY</div>
+                    <div class="ml-12 text-emerald-300">KEYDOWN, KEYUP, KEYPRESS</div>
+                    <div class="ml-8 text-amber-400">InputEvent.ANY</div>
+                    <div class="ml-12 text-amber-300">INPUT, CHANGE</div>
+                    <div class="ml-8 text-pink-400">FocusEvent.ANY</div>
+                    <div class="ml-12 text-pink-300">FOCUS, BLUR, FOCUSIN, FOCUSOUT</div>
+                    <div class="ml-8 text-cyan-400">ScrollEvent.ANY</div>
+                    <div class="ml-12 text-cyan-300">SCROLL</div>
+                    <div class="ml-8 text-gray-400">DragEvent.ANY</div>
+                    <div class="ml-12 text-gray-300">DRAGSTART, DRAG, DRAGEND, ...</div>
+                    <div class="ml-4 text-gray-500">WindowEvent.ANY <span class="text-gray-700">(jux-ui)</span></div>
+                    <div class="ml-8 text-gray-600">SHOWN, HIDDEN, CLOSE_REQUEST, ...</div>
+                </div>
+            </div>
+
+            <!-- Right: interactive test zone + log -->
+            <div>
+                <div class="text-xs text-gray-500 mb-2">Click below &mdash; 3 handlers fire (DomEvent.ANY, MouseEvent.ANY, MouseEvent.CLICK)</div>
+                <div id="ea-hierarchy-zone"
+                     class="w-full h-24 rounded-lg bg-gray-800/60 border-2 border-dashed border-gray-700 flex items-center justify-center cursor-pointer select-none hover:border-gray-600 transition-colors mb-3">
+                    <span class="text-gray-500 text-sm pointer-events-none">Click / interact here</span>
+                </div>
+                <div id="ea-hierarchy-log" class="log-area h-36 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+</div>

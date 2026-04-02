@@ -1,0 +1,204 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Context Menus</h1>
+            <p class="text-gray-500 mt-1">Native context menus built with ContextMenuBuilder, MenuItem types, and ContextMenuRequest</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- ContextMenuBuilder -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">ContextMenuBuilder</h2>
+        <p class="text-sm text-gray-500 mb-4">A fluent builder for constructing native context menus. Items are appended in declaration order. Call <code class="text-violet-400">build()</code> to allocate the native menu resource.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="ctx-build-btn" class="jux-btn jux-btn-accent">Build Menu</button>
+            <button id="ctx-destroy-btn" class="jux-btn">Destroy Menu</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// Build a context menu with the fluent builder</span>
+<span class="type">ContextMenu</span> menu = <span class="kw">new</span> <span class="type">ContextMenuBuilder</span>()
+    .<span class="fn">item</span>(<span class="str">"copy"</span>, <span class="str">"Copy"</span>)
+    .<span class="fn">item</span>(<span class="str">"paste"</span>, <span class="str">"Paste"</span>)
+    .<span class="fn">separator</span>()
+    .<span class="fn">checkItem</span>(<span class="str">"dark-mode"</span>, <span class="str">"Dark Mode"</span>, <span class="kw">true</span>)
+    .<span class="fn">item</span>(<span class="str">"settings"</span>, <span class="str">"Settings"</span>)
+    .<span class="fn">build</span>();
+
+<span class="cmt">// With accelerator hint (reserved for future native support)</span>
+<span class="kw">new</span> <span class="type">ContextMenuBuilder</span>()
+    .<span class="fn">item</span>(<span class="str">"cut"</span>, <span class="str">"Cut"</span>, <span class="str">"Ctrl+X"</span>)
+    .<span class="fn">item</span>(<span class="str">"copy"</span>, <span class="str">"Copy"</span>, <span class="str">"Ctrl+C"</span>)
+    .<span class="fn">item</span>(<span class="str">"paste"</span>, <span class="str">"Paste"</span>, <span class="str">"Ctrl+V"</span>)
+    .<span class="fn">build</span>();
+
+<span class="cmt">// Close the menu to release the native resource</span>
+menu.<span class="fn">close</span>();</pre>
+    </div>
+
+    <!-- MenuItem Types -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">MenuItem Record &amp; MenuItemType Enum</h2>
+        <p class="text-sm text-gray-500 mb-4">Each menu item is an immutable <code class="text-violet-400">MenuItem</code> record with a type, id, label, checked state, and enabled flag. Items are created via static factory methods.</p>
+        <div class="overflow-hidden rounded-lg border border-gray-800 mb-4">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="bg-gray-900/60">
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Type</th>
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Code</th>
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Factory Method</th>
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Description</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">NORMAL</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">0</td>
+                    <td class="px-4 py-2 font-mono text-violet-400">MenuItem.normal(id, label)</td>
+                    <td class="px-4 py-2 text-gray-400">A standard clickable menu item</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">SEPARATOR</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">1</td>
+                    <td class="px-4 py-2 font-mono text-violet-400">MenuItem.separator()</td>
+                    <td class="px-4 py-2 text-gray-400">A non-interactive visual divider</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">CHECKBOX</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">2</td>
+                    <td class="px-4 py-2 font-mono text-violet-400">MenuItem.checkbox(id, label, checked)</td>
+                    <td class="px-4 py-2 text-gray-400">A toggleable item with a checkmark</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-amber-400">RADIO</td>
+                    <td class="px-4 py-2 font-mono text-gray-400">3</td>
+                    <td class="px-4 py-2 font-mono text-violet-400">MenuItem.radio(id, label, checked)</td>
+                    <td class="px-4 py-2 text-gray-400">A toggleable item in a mutually exclusive group</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <pre class="code-block"><span class="cmt">// MenuItem is an immutable record</span>
+<span class="kw">public record</span> <span class="type">MenuItem</span>(
+    <span class="type">String</span> id,
+    <span class="type">String</span> label,
+    <span class="type">MenuItemType</span> type,
+    <span class="kw">boolean</span> checked,
+    <span class="kw">boolean</span> enabled
+) {
+    <span class="cmt">// Static factory methods</span>
+    <span class="kw">static</span> <span class="type">MenuItem</span> <span class="fn">normal</span>(<span class="type">String</span> id, <span class="type">String</span> label);
+    <span class="kw">static</span> <span class="type">MenuItem</span> <span class="fn">separator</span>();
+    <span class="kw">static</span> <span class="type">MenuItem</span> <span class="fn">checkbox</span>(<span class="type">String</span> id, <span class="type">String</span> label, <span class="kw">boolean</span> checked);
+    <span class="kw">static</span> <span class="type">MenuItem</span> <span class="fn">radio</span>(<span class="type">String</span> id, <span class="type">String</span> label, <span class="kw">boolean</span> checked);
+}</pre>
+    </div>
+
+    <!-- Menu Operations -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Menu Operations</h2>
+        <p class="text-sm text-gray-500 mb-4">After building a menu, mutate individual items by their string ID. All mutation methods delegate to the native layer which serializes access internally.</p>
+        <pre class="code-block"><span class="cmt">// Enable or disable an item (grayed out when disabled)</span>
+menu.<span class="fn">setItemEnabled</span>(<span class="str">"paste"</span>, <span class="kw">false</span>);
+
+<span class="cmt">// Toggle the checked state of a checkbox/radio item</span>
+menu.<span class="fn">setItemChecked</span>(<span class="str">"dark-mode"</span>, <span class="kw">false</span>);
+
+<span class="cmt">// Change the display label of any item</span>
+menu.<span class="fn">setItemLabel</span>(<span class="str">"settings"</span>, <span class="str">"Preferences"</span>);
+
+<span class="cmt">// Check if the native resource is still alive</span>
+<span class="kw">boolean</span> alive = menu.<span class="fn">isAlive</span>();
+
+<span class="cmt">// Release the native menu resource</span>
+menu.<span class="fn">close</span>(); <span class="cmt">// safe to call multiple times</span></pre>
+        <div class="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                <span class="text-xs text-amber-400">Menu implements <code>AutoCloseable</code>. The underlying handle uses atomic pointer management, so <code>close()</code> is safe to call from any thread and multiple times.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ContextMenuRequest -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">ContextMenuRequest</h2>
+        <p class="text-sm text-gray-500 mb-4">When the user right-clicks inside the webview, the framework captures contextual information and delivers it as a <code class="text-violet-400">ContextMenuRequest</code> record. Use this to decide which menu to show.</p>
+        <div class="overflow-hidden rounded-lg border border-gray-800 mb-4">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="bg-gray-900/60">
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Field</th>
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Type</th>
+                    <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Description</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-violet-400">cursorX</td>
+                    <td class="px-4 py-2 text-gray-500">double</td>
+                    <td class="px-4 py-2 text-gray-400">X-coordinate of the cursor at time of request</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-violet-400">cursorY</td>
+                    <td class="px-4 py-2 text-gray-500">double</td>
+                    <td class="px-4 py-2 text-gray-400">Y-coordinate of the cursor at time of request</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-violet-400">elementBounds</td>
+                    <td class="px-4 py-2 text-gray-500">DomRect</td>
+                    <td class="px-4 py-2 text-gray-400">Bounding rectangle of the right-clicked DOM element</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-violet-400">elementId</td>
+                    <td class="px-4 py-2 text-gray-500">String</td>
+                    <td class="px-4 py-2 text-gray-400">The id attribute of the target element (or empty)</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-violet-400">elementType</td>
+                    <td class="px-4 py-2 text-gray-500">String</td>
+                    <td class="px-4 py-2 text-gray-400">Lowercase tag name of the target (e.g., "div", "img")</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-violet-400">data</td>
+                    <td class="px-4 py-2 text-gray-500">Map&lt;String, String&gt;</td>
+                    <td class="px-4 py-2 text-gray-400">Custom data-* attributes from the target element</td>
+                </tr>
+                <tr class="hover:bg-gray-900/30">
+                    <td class="px-4 py-2 font-mono text-violet-400">window</td>
+                    <td class="px-4 py-2 text-gray-500">Window</td>
+                    <td class="px-4 py-2 text-gray-400">The window in which the context menu was requested</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <pre class="code-block"><span class="cmt">// Register a context menu handler on a window</span>
+window.<span class="fn">setOnContextMenuRequested</span>(request -> {
+    <span class="cmt">// Choose menu based on what was right-clicked</span>
+    <span class="kw">if</span> (<span class="str">"img"</span>.<span class="fn">equals</span>(request.<span class="fn">elementType</span>())) {
+        <span class="kw">return</span> imageContextMenu;
+    }
+    <span class="kw">if</span> (request.<span class="fn">data</span>().<span class="fn">containsKey</span>(<span class="str">"editable"</span>)) {
+        <span class="kw">return</span> editContextMenu;
+    }
+    <span class="kw">return</span> defaultContextMenu;
+});
+
+<span class="cmt">// Access request details</span>
+<span class="kw">double</span> x = request.<span class="fn">cursorX</span>();
+<span class="kw">double</span> y = request.<span class="fn">cursorY</span>();
+<span class="type">DomRect</span> bounds = request.<span class="fn">elementBounds</span>();
+<span class="type">String</span> tag = request.<span class="fn">elementType</span>();</pre>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="ctx-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="ctx-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — try the Build and Destroy buttons</span></div>
+        </div>
+    </div>
+</div>

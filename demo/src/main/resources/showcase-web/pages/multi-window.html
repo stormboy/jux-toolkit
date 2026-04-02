@@ -1,0 +1,82 @@
+<div class="fade-in space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold text-white mb-1">Multi-Window</h1>
+        <p class="text-gray-400 text-sm">Open and manage multiple independent windows from the primary window.</p>
+    </div>
+
+    <!-- Open Windows -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">
+            <i class="fa-solid fa-clone text-emerald-400 mr-2"></i>
+            Launch Windows
+        </h2>
+        <p class="text-gray-400 text-sm mb-4">
+            Each button opens a new secondary window with its own webview, event loop, and lifecycle.
+            Secondary windows close independently and never trigger application exit.
+        </p>
+        <div class="flex flex-wrap gap-3">
+            <button id="mw-open-system" class="jux-btn">
+                <i class="fa-solid fa-microchip mr-1"></i> System Info
+            </button>
+            <button id="mw-open-notepad" class="jux-btn">
+                <i class="fa-solid fa-file-pen mr-1"></i> Quick Notepad
+            </button>
+            <button id="mw-open-color" class="jux-btn">
+                <i class="fa-solid fa-palette mr-1"></i> Color Picker
+            </button>
+            <button id="mw-open-google" class="jux-btn">
+                <i class="fa-solid fa-globe mr-1"></i> Google (Remote URL)
+            </button>
+            <button id="mw-open-youtube" class="jux-btn">
+                <i class="fa-brands fa-youtube mr-1"></i> YouTube (Remote URL)
+            </button>
+        </div>
+        <div class="flex items-center gap-3 mt-3">
+            <button id="mw-toggle-adblock" class="jux-btn jux-btn-accent">
+                <i class="fa-solid fa-shield-halved mr-1"></i> Ad-Blocker: ON
+            </button>
+            <span class="text-xs text-gray-500">Toggle the ad-blocking interceptor on all new remote windows</span>
+        </div>
+        <div class="mt-4 rounded-lg bg-gray-800/50 border border-gray-700/50 p-4">
+            <h3 class="text-sm font-semibold text-white mb-2">
+                <i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i>
+                How Ad-Blocking Works
+            </h3>
+            <p class="text-xs text-gray-400 leading-relaxed">
+                The Google and YouTube windows use <code class="text-violet-400">NetworkInterceptorChain</code>
+                to intercept every outgoing HTTP request before it reaches the network.
+                A <code class="text-violet-400">RequestInterceptor</code> inspects each request's hostname and URL path
+                against a list of known ad and tracking domains (DoubleClick, Google Ads, Analytics, etc.).
+                Matching requests are blocked with <code class="text-violet-400">RequestDecision.block()</code>,
+                which returns an empty response to the webview — the ad never loads.
+                Non-matching requests pass through with <code class="text-violet-400">RequestDecision.proceed()</code>.
+                Blocked requests are logged to both the event log below and the Java console.
+                Toggle the button above to open windows with or without the ad-blocker installed.
+            </p>
+        </div>
+    </div>
+
+    <!-- Active Windows -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">
+            <i class="fa-solid fa-list text-violet-400 mr-2"></i>
+            Active Windows
+            <span id="mw-count" class="ml-2 text-xs font-normal text-gray-500">(0 open)</span>
+        </h2>
+        <p class="text-gray-400 text-sm mb-3">
+            Tracks all showing windows via <code class="text-violet-400">Window.getWindows()</code>.
+        </p>
+        <div id="mw-list" class="space-y-2 min-h-[40px]">
+            <div class="text-gray-600 text-sm italic">No secondary windows open</div>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">
+            <i class="fa-solid fa-terminal text-cyan-400 mr-2"></i>
+            Window Event Log
+        </h2>
+        <div id="mw-log" class="log-area" style="height:200px"></div>
+    </div>
+</div>

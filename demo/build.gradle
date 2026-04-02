@@ -1,0 +1,93 @@
+plugins {
+    id 'application'
+    id 'org.beryx.runtime' version '2.0.1'
+}
+
+group = 'xss.it.demo'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['--enable-preview', '-Xlint:all', '-Xlint:-preview']
+}
+
+application {
+    mainClass = 'xss.it.demo.JuxShowcaseApp'
+    applicationDefaultJvmArgs = ['--enable-preview', '--enable-native-access=ALL-UNNAMED']
+}
+
+dependencies {
+    implementation project(':jux-ui')
+    implementation project(':jux-dom')
+    implementation project(':jux-net')
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs('--enable-preview')
+}
+
+compileTestJava {
+    options.compilerArgs += ['--enable-preview']
+}
+
+runtime {
+    options = ['--strip-debug', '--no-header-files', '--no-man-pages']
+
+    modules = [
+            'java.base',
+            'java.logging',
+            'java.net.http',
+            'jdk.unsupported',
+    ]
+
+    launcher {
+        noConsole = true
+        jvmArgs = [
+                '--enable-preview',
+                '--enable-native-access=ALL-UNNAMED',
+        ]
+    }
+
+    jpackage {
+        imageName = 'JuxShowcase'
+        installerName = 'JuxShowcase'
+        installerOptions = [
+                '--description', 'Jux Toolkit Showcase',
+                '--copyright', 'Copyright 2026 XTREME SOFTWARE SOLUTIONS',
+                '--app-version', project.version,
+                '--vendor', 'XTREME SOFTWARE SOLUTIONS (XSS&IT)'
+        ] as List<String>
+
+        def os = org.gradle.internal.os.OperatingSystem.current()
+
+        if (os.isWindows()) {
+            imageOptions += ['--icon', "${rootProject.projectDir}/logo.ico"]
+            installerOptions += [
+                    '--win-per-user-install', '--win-dir-chooser',
+                    '--win-menu', '--win-shortcut'
+            ]
+        }
+
+        if (os.isMacOsX()) {
+            imageOptions += ['--icon', "${rootProject.projectDir}/logo.png"]
+            installerType = 'dmg'
+        }
+
+        if (os.isLinux()) {
+            imageOptions += ['--icon', "${rootProject.projectDir}/logo.png"]
+            installerOptions += ['--linux-shortcut']
+            installerType = 'deb'
+        }
+    }
+}

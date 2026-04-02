@@ -1,0 +1,232 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Window Properties</h1>
+            <p class="text-gray-500 mt-1">Observable properties for window title, size, position, opacity, and state</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- Code Example -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Property Listener Pattern</h2>
+        <pre class="code-block"><span class="cmt">// Every window state is an observable Property</span>
+<span class="type">Window</span> window = ...;
+
+<span class="cmt">// React to title changes</span>
+window.<span class="fn">titleProperty</span>().<span class="fn">addListener</span>((obs, oldTitle, newTitle) -> {
+    System.out.<span class="fn">println</span>(<span class="str">"Title: "</span> + oldTitle + <span class="str">" -&gt; "</span> + newTitle);
+});
+
+<span class="cmt">// React to window resize</span>
+window.<span class="fn">widthProperty</span>().<span class="fn">addListener</span>((obs, oldW, newW) -> {
+    System.out.<span class="fn">println</span>(<span class="str">"Width changed: "</span> + newW);
+});
+
+<span class="cmt">// React to focus changes (read-only property)</span>
+window.<span class="fn">focusedProperty</span>().<span class="fn">addListener</span>((obs, was, is) -> {
+    System.out.<span class="fn">println</span>(<span class="str">"Focused: "</span> + is);
+});
+
+<span class="cmt">// Bind a property</span>
+<span class="type">SimpleStringProperty</span> appTitle = <span class="kw">new</span> <span class="type">SimpleStringProperty</span>(<span class="str">"My App"</span>);
+window.<span class="fn">titleProperty</span>().<span class="fn">bind</span>(appTitle);
+appTitle.<span class="fn">setValue</span>(<span class="str">"Updated Title"</span>); <span class="cmt">// window title updates automatically</span></pre>
+    </div>
+
+    <!-- Live Property Table -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-white">Live Window State</h2>
+            <div class="flex gap-2">
+                <button id="wp-auto-refresh" class="jux-btn jux-btn-sm">Start Auto-Refresh</button>
+                <button id="wp-refresh-btn" class="jux-btn jux-btn-accent">Refresh Now</button>
+            </div>
+        </div>
+        <div class="overflow-hidden rounded-lg border border-gray-800">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-900/60">
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Property</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Type</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Value</th>
+                        <th class="text-left px-4 py-2 text-gray-500 font-medium text-xs uppercase tracking-wider">Writable</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">titleProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">StringProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-title" class="text-emerald-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-emerald-400">Yes</span></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">widthProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">DoubleProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-width" class="text-cyan-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-emerald-400">Yes</span></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">heightProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">DoubleProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-height" class="text-cyan-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-emerald-400">Yes</span></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">xProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">DoubleProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-x" class="text-amber-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-emerald-400">Yes</span></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">yProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">DoubleProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-y" class="text-amber-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-emerald-400">Yes</span></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">opacityProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">DoubleProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-opacity" class="text-pink-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-emerald-400">Yes</span></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">focusedProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">ReadOnlyBooleanProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-focused" class="text-amber-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-red-400">Read-Only</span></td>
+                    </tr>
+                    <tr class="hover:bg-gray-900/30">
+                        <td class="px-4 py-2 font-mono text-violet-400">windowStateProperty()</td>
+                        <td class="px-4 py-2 text-gray-500">ReadOnlyObjectProperty</td>
+                        <td class="px-4 py-2"><span id="wp-val-state" class="text-amber-400 font-mono">-</span></td>
+                        <td class="px-4 py-2"><span class="text-red-400">Read-Only</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Title Control -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Change Window Title</h2>
+        <div class="flex gap-3">
+            <input id="wp-title-input" type="text" class="jux-input flex-1" value="Jux Toolkit Showcase" placeholder="New window title..." />
+            <button id="wp-set-title-btn" class="jux-btn jux-btn-accent">Set Title</button>
+        </div>
+        <pre class="code-block mt-4"><span class="cmt">// Setting the title fires all registered ChangeListeners</span>
+window.<span class="fn">setTitle</span>(<span class="str">"My Application"</span>);
+<span class="cmt">// Equivalent to:</span>
+window.<span class="fn">titleProperty</span>().<span class="fn">setValue</span>(<span class="str">"My Application"</span>);</pre>
+    </div>
+
+    <!-- Opacity Control -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Window Opacity</h2>
+        <p class="text-xs text-gray-500 mb-3">Range: 0.0 (fully transparent) to 1.0 (fully opaque). Drag the slider to see the effect in real time.</p>
+        <div class="flex items-center gap-4">
+            <input id="wp-opacity-slider" type="range" min="0.1" max="1.0" step="0.05" value="1.0"
+                   class="flex-1 h-2 rounded-lg appearance-none cursor-pointer" style="accent-color: #a78bfa;" />
+            <span id="wp-opacity-display" class="text-lg font-mono text-violet-400 w-12 text-right">1.0</span>
+        </div>
+        <pre class="code-block mt-4"><span class="cmt">// Opacity property (0.0 - 1.0)</span>
+window.<span class="fn">setOpacity</span>(0.8);
+window.<span class="fn">opacityProperty</span>().<span class="fn">addListener</span>((obs, old, val) -> {
+    System.out.<span class="fn">println</span>(<span class="str">"Opacity: "</span> + val);
+});</pre>
+    </div>
+
+    <!-- Size Control -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Window Size</h2>
+        <div class="grid grid-cols-3 gap-3">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Width</label>
+                <input id="wp-width-input" type="number" class="jux-input" value="1280" placeholder="Width..." />
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5">Height</label>
+                <input id="wp-height-input" type="number" class="jux-input" value="820" placeholder="Height..." />
+            </div>
+            <div class="flex items-end">
+                <button id="wp-set-size-btn" class="jux-btn jux-btn-accent w-full">Apply Size</button>
+            </div>
+        </div>
+        <pre class="code-block mt-4"><span class="cmt">// Set both dimensions at once</span>
+window.<span class="fn">setSize</span>(1024, 768);
+
+<span class="cmt">// Or set individually via properties</span>
+window.<span class="fn">setWidth</span>(1024);
+window.<span class="fn">setHeight</span>(768);
+
+<span class="cmt">// Constraints</span>
+window.<span class="fn">setMinWidth</span>(400);
+window.<span class="fn">setMinHeight</span>(300);
+window.<span class="fn">setMaxWidth</span>(1920);
+window.<span class="fn">setMaxHeight</span>(1080);</pre>
+    </div>
+
+    <!-- Additional Properties Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Additional Properties</h2>
+        <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-3">
+                <div>
+                    <div class="font-mono text-sm text-violet-400">resizableProperty()</div>
+                    <div class="text-xs text-gray-500">BooleanProperty — whether the window can be resized</div>
+                </div>
+                <div>
+                    <div class="font-mono text-sm text-violet-400">decoratedProperty()</div>
+                    <div class="text-xs text-gray-500">BooleanProperty — OS decorations (title bar, borders)</div>
+                </div>
+                <div>
+                    <div class="font-mono text-sm text-violet-400">alwaysOnTopProperty()</div>
+                    <div class="text-xs text-gray-500">BooleanProperty — keep window above all others</div>
+                </div>
+                <div>
+                    <div class="font-mono text-sm text-violet-400">fullscreenProperty()</div>
+                    <div class="text-xs text-gray-500">BooleanProperty — fullscreen mode</div>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <div class="font-mono text-sm text-violet-400">maximizedProperty()</div>
+                    <div class="text-xs text-gray-500">ReadOnlyBooleanProperty — maximized state</div>
+                </div>
+                <div>
+                    <div class="font-mono text-sm text-violet-400">minimizedProperty()</div>
+                    <div class="text-xs text-gray-500">ReadOnlyBooleanProperty — minimized (iconified)</div>
+                </div>
+                <div>
+                    <div class="font-mono text-sm text-violet-400">showingProperty()</div>
+                    <div class="text-xs text-gray-500">ReadOnlyBooleanProperty — whether visible</div>
+                </div>
+                <div>
+                    <div class="font-mono text-sm text-violet-400">getIcons()</div>
+                    <div class="text-xs text-gray-500">ObservableList&lt;Image&gt; — window icon at multiple sizes</div>
+                </div>
+            </div>
+        </div>
+        <pre class="code-block mt-4"><span class="cmt">// Window icons — multiple sizes, like JavaFX Stage.getIcons()</span>
+window.<span class="fn">getIcons</span>().<span class="fn">addAll</span>(
+    <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/icon-16.png"</span>),
+    <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/icon-32.png"</span>),
+    <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/icon-256.png"</span>)
+);
+
+<span class="cmt">// Set a single icon via convenience method</span>
+window.<span class="fn">setIcon</span>(<span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/logo.png"</span>));</pre>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="wp-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="wp-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — click Refresh or interact with controls</span></div>
+        </div>
+    </div>
+</div>

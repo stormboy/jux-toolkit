@@ -1,0 +1,52 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'xss.it.jux.dom'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['--enable-preview', '-Xlint:all', '-Xlint:-preview', '-Xlint:-module']
+}
+
+dependencies {
+    api project(':jux-base')
+    api project(':jux-core')
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs('--enable-preview')
+}
+
+compileTestJava {
+    options.compilerArgs += ['--enable-preview']
+}
+
+jar {
+    archiveBaseName = 'jux-dom'
+    manifest {
+        attributes(
+                'name': 'jux-dom',
+                'version': version,
+                'description': 'Jux Toolkit DOM - Document, Element hierarchy, events, components',
+                'author': 'Xtreme Software Solutions (XSS&IT)',
+                'Implementation-Title': 'Jux DOM',
+                'Implementation-Version': project.version,
+                'Automatic-Module-Name': 'xss.it.jux.dom'
+        )
+    }
+}

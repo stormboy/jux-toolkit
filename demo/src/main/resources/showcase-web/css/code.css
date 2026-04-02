@@ -1,0 +1,74 @@
+/*
+ * code.css — Code blocks, syntax highlighting, and log areas
+ * Jux Toolkit Showcase
+ */
+
+/* ─── Code Block ─── */
+
+.code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border-code);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    overflow-x: auto;
+    white-space: pre;
+}
+
+/* Syntax highlighting — dark mode (default) */
+.code-block .kw   { color: #c084fc; }  /* keyword */
+.code-block .type { color: #67e8f9; }  /* type */
+.code-block .str  { color: #86efac; }  /* string literal */
+.code-block .num  { color: #fdba74; }  /* number literal */
+.code-block .cmt  { color: #64748b; }  /* comment */
+.code-block .fn   { color: #fbbf24; }  /* function/method */
+.code-block .ann  { color: #f472b6; }  /* annotation */
+
+/* Syntax highlighting — light mode */
+html.light .code-block .kw   { color: #7c3aed; }
+html.light .code-block .type { color: #0891b2; }
+html.light .code-block .str  { color: #16a34a; }
+html.light .code-block .num  { color: #ea580c; }
+html.light .code-block .cmt  { color: #94a3b8; }
+html.light .code-block .fn   { color: #ca8a04; }
+html.light .code-block .ann  { color: #db2777; }
+
+/* ─── Log Area ─── */
+
+.log-area {
+    background: var(--bg-code);
+    border: 1px solid var(--border-code);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    max-height: 200px;
+    overflow-y: auto;
+    color: var(--text-secondary);
+}
+
+.log-area .log-entry {
+    padding: 2px 0;
+    border-bottom: 1px solid var(--log-entry-border);
+}
+
+.log-area .log-old {
+    color: #ef4444;
+}
+
+.log-area .log-new {
+    color: #22c55e;
+}
+
+.log-area .log-label {
+    color: #8b5cf6;
+    font-weight: 500;
+}
+
+.log-area .log-time {
+    color: var(--text-muted);
+}

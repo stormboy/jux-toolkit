@@ -1,0 +1,117 @@
+<div class="p-8 space-y-6 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Key Events</h1>
+            <span class="badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500">KEYDOWN, KEYUP, KEYPRESS with key properties, repeat detection, and hotkey combos</p>
+    </div>
+
+    <!-- Code example -->
+    <div class="demo-card">
+        <h2 class="text-sm font-semibold text-white mb-3">Java Usage</h2>
+        <pre class="code-block"><span class="cmt">// Register key event handlers</span>
+element.<span class="fn">addEventHandler</span>(<span class="type">KeyEvent</span>.KEYDOWN, e -&gt; {
+    System.out.<span class="fn">println</span>(<span class="str">"Key: "</span> + e.<span class="fn">getKey</span>() + <span class="str">" Code: "</span> + e.<span class="fn">getCode</span>());
+    <span class="kw">if</span> (e.<span class="fn">isCtrlKey</span>() &amp;&amp; <span class="str">"s"</span>.<span class="fn">equalsIgnoreCase</span>(e.<span class="fn">getKey</span>())) {
+        System.out.<span class="fn">println</span>(<span class="str">"Ctrl+S detected!"</span>);
+    }
+});
+
+<span class="cmt">// Types: KEYDOWN, KEYUP, KEYPRESS</span>
+<span class="cmt">// Properties: key, code, keyCode, repeat, ctrlKey, shiftKey, altKey, metaKey</span></pre>
+    </div>
+
+    <!-- Input + Key Visualizer -->
+    <div class="grid grid-cols-2 gap-6">
+        <!-- Left: Input area + key visualizer -->
+        <div class="space-y-4">
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Type Here</h2>
+                <p class="text-xs text-gray-500 mb-3">Click below and press any key to see events fire</p>
+                <input id="ke-input" type="text" class="jux-input w-full" placeholder="Start typing..." autocomplete="off" spellcheck="false" />
+            </div>
+
+            <!-- Key Visualizer -->
+            <div class="demo-card text-center">
+                <h2 class="text-sm font-semibold text-white mb-4">Last Key Pressed</h2>
+                <div class="flex flex-col items-center gap-2">
+                    <div id="ke-viz-key" class="w-24 h-24 rounded-xl bg-gray-800 border-2 border-gray-700 flex items-center justify-center text-3xl font-bold text-white transition-all">
+                        --
+                    </div>
+                    <div id="ke-viz-code" class="text-xs text-gray-500 font-mono">--</div>
+                </div>
+            </div>
+
+            <!-- Hotkey detection -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Hotkey Detection</h2>
+                <p class="text-xs text-gray-500 mb-2">Try Ctrl+S, Ctrl+C, Ctrl+V, Ctrl+Z, Escape, Enter, Tab</p>
+                <div id="ke-hotkey" class="text-sm font-mono text-gray-600 py-2">Press a shortcut...</div>
+            </div>
+        </div>
+
+        <!-- Right: Data panel + modifiers -->
+        <div class="space-y-4">
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Current Event Data</h2>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Event Type</span>
+                        <span id="ke-type" class="font-mono text-violet-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">key</span>
+                        <span id="ke-key" class="font-mono text-white">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">code</span>
+                        <span id="ke-code" class="font-mono text-cyan-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">keyCode</span>
+                        <span id="ke-keyCode" class="font-mono text-amber-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">repeat</span>
+                        <span id="ke-repeat" class="font-mono text-gray-400">false</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modifier keys -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Modifier Keys</h2>
+                <div class="flex gap-2">
+                    <span id="ke-ctrl" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Ctrl</span>
+                    <span id="ke-shift" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Shift</span>
+                    <span id="ke-alt" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Alt</span>
+                    <span id="ke-meta" class="px-3 py-1.5 rounded-md text-xs font-mono bg-gray-800 text-gray-600 transition-colors">Meta</span>
+                </div>
+            </div>
+
+            <!-- Event types reference -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">KeyEvent Type Hierarchy</h2>
+                <div class="text-xs font-mono space-y-1 text-gray-400">
+                    <div>Event.ROOT</div>
+                    <div class="ml-4">DomEvent.ANY</div>
+                    <div class="ml-8">KeyEvent.ANY</div>
+                    <div class="ml-12 text-violet-400">KEYDOWN <span class="text-gray-600">- fires on press</span></div>
+                    <div class="ml-12 text-cyan-400">KEYUP <span class="text-gray-600">- fires on release</span></div>
+                    <div class="ml-12 text-amber-400">KEYPRESS <span class="text-gray-600">- legacy, printable only</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white">Event Log</h2>
+            <button id="ke-clear-log" class="jux-btn text-xs">Clear</button>
+        </div>
+        <div id="ke-log" class="log-area h-44 overflow-y-auto"></div>
+    </div>
+</div>

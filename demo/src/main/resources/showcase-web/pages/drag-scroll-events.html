@@ -1,0 +1,179 @@
+<div class="p-8 space-y-6 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Drag &amp; Scroll Events</h1>
+            <span class="badge-dom">jux-dom</span>
+        </div>
+        <p class="text-gray-500">DragEvent (DRAGSTART, DRAG, DRAGEND, DRAGOVER, DRAGENTER, DRAGLEAVE, DROP) and ScrollEvent</p>
+    </div>
+
+    <!-- Code example -->
+    <div class="demo-card">
+        <h2 class="text-sm font-semibold text-white mb-3">Java Usage</h2>
+        <pre class="code-block"><span class="cmt">// Drag-and-drop events</span>
+item.<span class="fn">addEventHandler</span>(<span class="type">DragEvent</span>.DRAGSTART, e -&gt; {
+    System.out.<span class="fn">println</span>(<span class="str">"Dragging from: "</span> + e.<span class="fn">getClientX</span>());
+});
+dropZone.<span class="fn">addEventHandler</span>(<span class="type">DragEvent</span>.DROP, e -&gt; {
+    <span class="type">String</span> data = e.<span class="fn">getDataTransferData</span>(<span class="str">"text/plain"</span>);
+    System.out.<span class="fn">println</span>(<span class="str">"Dropped: "</span> + data);
+});
+
+<span class="cmt">// Scroll events</span>
+scrollable.<span class="fn">addEventHandler</span>(<span class="type">ScrollEvent</span>.SCROLL, e -&gt; {
+    System.out.<span class="fn">println</span>(<span class="str">"Scroll: "</span> + e.<span class="fn">getElementScrollTop</span>());
+});</pre>
+    </div>
+
+    <!-- Main content -->
+    <div class="grid grid-cols-2 gap-6">
+        <!-- Left: Drag demo -->
+        <div class="space-y-4">
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Draggable Items</h2>
+                <p class="text-xs text-gray-500 mb-3">Drag these items into the drop zone below</p>
+
+                <div id="ds-drag-container" class="flex gap-3 mb-4">
+                    <div id="ds-drag-1" draggable="true"
+                         class="w-20 h-20 rounded-lg bg-violet-500/20 border border-violet-500/40 flex items-center justify-center text-violet-400 text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-opacity">
+                        Item 1
+                    </div>
+                    <div id="ds-drag-2" draggable="true"
+                         class="w-20 h-20 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-opacity">
+                        Item 2
+                    </div>
+                    <div id="ds-drag-3" draggable="true"
+                         class="w-20 h-20 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-opacity">
+                        Item 3
+                    </div>
+                </div>
+
+                <!-- Drop zone -->
+                <div id="ds-drop-zone"
+                     class="w-full h-32 rounded-lg border-2 border-dashed border-gray-700 bg-gray-800/40 flex items-center justify-center transition-all duration-150">
+                    <div class="text-center pointer-events-none">
+                        <div class="text-gray-600 text-sm mb-1">Drop Zone</div>
+                        <div class="text-gray-700 text-xs">Drops: <span id="ds-drop-count" class="text-gray-500">0</span></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between mt-3">
+                    <div class="text-xs text-gray-500">
+                        Types: <span id="ds-drop-types" class="font-mono text-gray-400">--</span>
+                    </div>
+                    <button id="ds-reset-drop" class="jux-btn text-xs">Reset</button>
+                </div>
+                <div class="text-xs text-gray-500 mt-1">
+                    Data: <span id="ds-drop-data" class="font-mono text-gray-400">--</span>
+                </div>
+            </div>
+
+            <!-- Drag event data -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Drag Event Data</h2>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Event Type</span>
+                        <span id="ds-drag-type" class="font-mono text-violet-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">clientX</span>
+                        <span id="ds-drag-x" class="font-mono text-cyan-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">clientY</span>
+                        <span id="ds-drag-y" class="font-mono text-cyan-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Transfer Types</span>
+                        <span id="ds-transfer-types" class="font-mono text-amber-400 truncate max-w-[180px]">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Scroll demo -->
+        <div class="space-y-4">
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Scrollable Container</h2>
+                <p class="text-xs text-gray-500 mb-3">Scroll inside the box to see ScrollEvent data</p>
+
+                <!-- Scroll progress bar -->
+                <div class="w-full h-1.5 rounded-full bg-gray-800 mb-3 overflow-hidden">
+                    <div id="ds-scroll-progress" class="h-full rounded-full bg-violet-500 transition-all duration-75" style="width: 0%"></div>
+                </div>
+
+                <div id="ds-scroll-box" class="h-56 overflow-auto rounded-lg bg-gray-800/60 border border-gray-700 p-4">
+                    <div class="space-y-4">
+                        <div class="p-3 rounded bg-gray-700/40 text-xs text-gray-400">Section 1 - Scroll down to generate events</div>
+                        <div class="p-3 rounded bg-gray-700/40 text-xs text-gray-400">Section 2 - Each scroll fires a ScrollEvent</div>
+                        <div class="p-3 rounded bg-violet-500/10 border border-violet-500/20 text-xs text-violet-400">Section 3 - scrollX, scrollY track document position</div>
+                        <div class="p-3 rounded bg-gray-700/40 text-xs text-gray-400">Section 4 - elementScrollTop tracks this container</div>
+                        <div class="p-3 rounded bg-gray-700/40 text-xs text-gray-400">Section 5 - Keep scrolling for more data</div>
+                        <div class="p-3 rounded bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-400">Section 6 - The progress bar shows scroll %</div>
+                        <div class="p-3 rounded bg-gray-700/40 text-xs text-gray-400">Section 7 - All coordinates are in pixels</div>
+                        <div class="p-3 rounded bg-gray-700/40 text-xs text-gray-400">Section 8 - Virtual threads handle event dispatch</div>
+                        <div class="p-3 rounded bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400">Section 9 - Almost at the bottom</div>
+                        <div class="p-3 rounded bg-gray-700/40 text-xs text-gray-400">Section 10 - You reached the end!</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scroll event data -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Scroll Event Data</h2>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">scrollX (document)</span>
+                        <span id="ds-scrollX" class="font-mono text-cyan-400">0.0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">scrollY (document)</span>
+                        <span id="ds-scrollY" class="font-mono text-cyan-400">0.0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">elementScrollTop</span>
+                        <span id="ds-elScrollTop" class="font-mono text-emerald-400">0.0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">elementScrollLeft</span>
+                        <span id="ds-elScrollLeft" class="font-mono text-emerald-400">0.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Type hierarchies -->
+            <div class="demo-card">
+                <h2 class="text-sm font-semibold text-white mb-3">Event Type Hierarchies</h2>
+                <div class="grid grid-cols-2 gap-4 text-xs font-mono text-gray-400">
+                    <div class="space-y-1">
+                        <div class="text-gray-500">DragEvent</div>
+                        <div class="ml-4">DragEvent.ANY</div>
+                        <div class="ml-8 text-violet-400">DRAGSTART</div>
+                        <div class="ml-8 text-gray-400">DRAG</div>
+                        <div class="ml-8 text-violet-400">DRAGEND</div>
+                        <div class="ml-8 text-emerald-400">DRAGENTER</div>
+                        <div class="ml-8 text-emerald-300">DRAGOVER</div>
+                        <div class="ml-8 text-pink-400">DRAGLEAVE</div>
+                        <div class="ml-8 text-amber-400">DROP</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="text-gray-500">ScrollEvent</div>
+                        <div class="ml-4">ScrollEvent.ANY</div>
+                        <div class="ml-8 text-cyan-400">SCROLL</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white">Event Log</h2>
+            <button id="ds-clear-log" class="jux-btn text-xs">Clear</button>
+        </div>
+        <div id="ds-log" class="log-area h-44 overflow-y-auto"></div>
+    </div>
+</div>

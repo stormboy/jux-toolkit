@@ -1,0 +1,138 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">System Tray &amp; ImplicitExit</h1>
+            <p class="text-gray-500 mt-1">System tray icons, context menus, and application exit behavior control</p>
+        </div>
+        <span class="badge-ui" style="background: rgba(52, 211, 153, 0.15); color: #34d399; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;">jux-ui</span>
+    </div>
+
+    <!-- ImplicitExit -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">ImplicitExit</h2>
+        <p class="text-sm text-gray-500 mb-4">Controls whether the application terminates when the last window is closed. Like JavaFX's <code class="text-violet-400">Platform.setImplicitExit()</code>. When <code class="text-violet-400">false</code>, closing the window only hides it — the event loop keeps running for tray icons or background tasks.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="tray-ie-false-btn" class="jux-btn jux-btn-accent">Set ImplicitExit(false)</button>
+            <button id="tray-ie-true-btn" class="jux-btn">Set ImplicitExit(true)</button>
+            <button id="tray-ie-check-btn" class="jux-btn">Check Value</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// Default: true — app exits when last window closes</span>
+<span class="cmt">// Set to false for tray applications</span>
+<span class="type">Platform</span>.<span class="fn">setImplicitExit</span>(<span class="kw">false</span>);
+
+<span class="cmt">// Check current value</span>
+<span class="kw">boolean</span> exits = <span class="type">Platform</span>.<span class="fn">isImplicitExit</span>();
+
+<span class="cmt">// Explicitly terminate when needed</span>
+<span class="type">Platform</span>.<span class="fn">exit</span>();</pre>
+        <div class="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                <span class="text-xs text-amber-400">When ImplicitExit is <code>false</code>, you must call <code>Platform.exit()</code> explicitly to terminate the application. Otherwise the process will keep running after all windows are closed.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tray Icon -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Tray Icon</h2>
+        <p class="text-sm text-gray-500 mb-4">Places an icon in the OS notification area (system tray on Windows, menu bar on macOS). Supports tooltips, left-click actions, and right-click context menus.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="tray-create-btn" class="jux-btn jux-btn-accent">Create Tray Icon</button>
+            <button id="tray-remove-btn" class="jux-btn">Remove Tray Icon</button>
+        </div>
+        <pre class="code-block"><span class="cmt">// Create a tray icon with tooltip</span>
+<span class="type">Image</span> icon = <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/tray.png"</span>);
+<span class="type">TrayIcon</span> tray = <span class="kw">new</span> <span class="type">TrayIcon</span>(icon, <span class="str">"My App"</span>);
+
+<span class="cmt">// Left-click action</span>
+tray.<span class="fn">setOnAction</span>(() -> window.<span class="fn">show</span>());
+
+<span class="cmt">// Build a context menu</span>
+<span class="type">ContextMenu</span> menu = <span class="kw">new</span> <span class="type">ContextMenuBuilder</span>()
+    .<span class="fn">item</span>(<span class="str">"show"</span>, <span class="str">"Show Window"</span>)
+    .<span class="fn">separator</span>()
+    .<span class="fn">item</span>(<span class="str">"exit"</span>, <span class="str">"Exit"</span>)
+    .<span class="fn">build</span>();
+
+tray.<span class="fn">setMenu</span>(menu);
+
+<span class="cmt">// Clean up when done</span>
+tray.<span class="fn">close</span>();</pre>
+    </div>
+
+    <!-- Usage Pattern -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Typical Tray App Pattern</h2>
+        <p class="text-sm text-gray-500 mb-3">The standard approach for a tray-based application: disable implicit exit so the event loop stays alive, create a tray icon with a context menu, and provide explicit exit through the tray menu.</p>
+        <pre class="code-block"><span class="kw">public class</span> <span class="type">TrayApp</span> <span class="kw">extends</span> <span class="type">Application</span> {
+
+    <span class="kw">@Override</span>
+    <span class="kw">public void</span> <span class="fn">start</span>(<span class="type">Window</span> window) {
+        <span class="cmt">// 1. Keep the event loop alive after window close</span>
+        <span class="type">Platform</span>.<span class="fn">setImplicitExit</span>(<span class="kw">false</span>);
+
+        <span class="cmt">// 2. Create a tray icon</span>
+        <span class="type">TrayIcon</span> tray = <span class="kw">new</span> <span class="type">TrayIcon</span>(
+            <span class="type">Image</span>.<span class="fn">of</span>(<span class="str">"/icons/tray.png"</span>),
+            <span class="str">"My App"</span>
+        );
+
+        <span class="cmt">// 3. Left-click reopens the window</span>
+        tray.<span class="fn">setOnAction</span>(() -> window.<span class="fn">show</span>());
+
+        <span class="cmt">// 4. Right-click menu with "Show" and "Exit"</span>
+        <span class="type">ContextMenu</span> menu = <span class="kw">new</span> <span class="type">ContextMenuBuilder</span>()
+            .<span class="fn">item</span>(<span class="str">"show"</span>, <span class="str">"Show Window"</span>)
+            .<span class="fn">separator</span>()
+            .<span class="fn">item</span>(<span class="str">"exit"</span>, <span class="str">"Exit"</span>)
+            .<span class="fn">build</span>();
+        tray.<span class="fn">setMenu</span>(menu);
+
+        <span class="cmt">// 5. Show the window</span>
+        window.<span class="fn">show</span>();
+    }
+}</pre>
+        <div class="grid grid-cols-3 gap-3 mt-4">
+            <div class="p-3 rounded-lg bg-violet-500/10 border border-violet-500/30">
+                <div class="text-sm font-semibold text-violet-400 mb-1">Step 1</div>
+                <div class="text-xs text-gray-500">Disable implicit exit so closing the window does not terminate the app.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30">
+                <div class="text-sm font-semibold text-cyan-400 mb-1">Step 2-4</div>
+                <div class="text-xs text-gray-500">Create tray icon with left-click and right-click context menu.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                <div class="text-sm font-semibold text-emerald-400 mb-1">Exit</div>
+                <div class="text-xs text-gray-500">Call Platform.exit() from the tray "Exit" menu item to shut down.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Platform.exit() -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Platform.exit()</h2>
+        <p class="text-sm text-gray-500 mb-3">Requests application shutdown. Signals the native event loop to terminate, invokes <code class="text-violet-400">Application.stop()</code>, and exits the process.</p>
+        <div class="flex gap-3 mb-4">
+            <button id="tray-exit-btn" class="jux-btn" style="border-color: rgba(248, 113, 113, 0.3); color: #f87171;">Platform.exit()</button>
+        </div>
+        <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-red-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                <span class="text-xs text-red-400">Clicking this button will terminate the entire application immediately. All windows will close and the process will exit.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="demo-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Activity Log</h2>
+            <button id="tray-log-clear" class="jux-btn jux-btn-sm">Clear</button>
+        </div>
+        <div id="tray-log" class="log-area">
+            <div class="log-entry"><span class="log-time">[0]</span> <span class="text-gray-600">Ready — try the tray and ImplicitExit controls</span></div>
+        </div>
+    </div>
+</div>

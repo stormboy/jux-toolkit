@@ -1,0 +1,3 @@
+[workspace]
+members = ["c-abi"]
+resolver = "2"

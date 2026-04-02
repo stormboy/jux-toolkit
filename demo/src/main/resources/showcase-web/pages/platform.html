@@ -1,0 +1,191 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Platform &amp; Core</h1>
+            <span class="tag badge-core">jux-core</span>
+        </div>
+        <p class="text-gray-500 mt-1">Platform detection, annotations, and the exception hierarchy</p>
+    </div>
+
+    <!-- Live Platform Detection -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Live Platform Detection</h2>
+        <p class="text-sm text-gray-500 mb-4">Values read from <code class="text-amber-400">Platform</code> static methods at mount time.</p>
+
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <span class="text-gray-500 text-sm w-36">Platform.getOS()</span>
+                <span id="plat-os-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-gray-500/20 text-gray-400">--</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-gray-500 text-sm w-36">Platform.getArch()</span>
+                <span id="plat-arch-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-gray-500/20 text-gray-400">--</span>
+            </div>
+        </div>
+
+        <table class="jux-table">
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th>Return Type</th>
+                    <th>Live Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">Platform.getOS()</td>
+                    <td class="text-cyan-400 text-xs">Platform.OS</td>
+                    <td id="plat-os" class="text-white font-medium">--</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">Platform.getArch()</td>
+                    <td class="text-cyan-400 text-xs">Platform.Arch</td>
+                    <td id="plat-arch" class="text-white font-medium">--</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">Platform.isWindows()</td>
+                    <td class="text-cyan-400 text-xs">boolean</td>
+                    <td id="plat-is-windows" class="text-white font-medium">--</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">Platform.isMacOS()</td>
+                    <td class="text-cyan-400 text-xs">boolean</td>
+                    <td id="plat-is-macos" class="text-white font-medium">--</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">Platform.isLinux()</td>
+                    <td class="text-cyan-400 text-xs">boolean</td>
+                    <td id="plat-is-linux" class="text-white font-medium">--</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">Platform.nativeLibraryName()</td>
+                    <td class="text-cyan-400 text-xs">String</td>
+                    <td id="plat-lib-name" class="text-white font-medium">--</td>
+                </tr>
+                <tr>
+                    <td class="font-mono text-violet-400 text-xs">Platform.juxHome()</td>
+                    <td class="text-cyan-400 text-xs">Path</td>
+                    <td id="plat-jux-home" class="text-white font-medium text-[11px]">--</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Code Example -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Usage Example</h2>
+        <pre class="code-block"><span class="cmt">// Platform detection — all static methods</span>
+<span class="type">Platform.OS</span> os = <span class="type">Platform</span>.<span class="fn">getOS</span>();          <span class="cmt">// WINDOWS, MACOS, LINUX, UNKNOWN</span>
+<span class="type">Platform.Arch</span> arch = <span class="type">Platform</span>.<span class="fn">getArch</span>();   <span class="cmt">// X86_64, AARCH64, UNKNOWN</span>
+
+<span class="kw">if</span> (<span class="type">Platform</span>.<span class="fn">isWindows</span>()) {
+    <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"Running on Windows"</span>);
+}
+
+<span class="type">String</span> libName = <span class="type">Platform</span>.<span class="fn">nativeLibraryName</span>();  <span class="cmt">// "jux.dll" or "libjux.dylib"</span>
+<span class="type">Path</span> home = <span class="type">Platform</span>.<span class="fn">juxHome</span>();                  <span class="cmt">// ~/.jux-toolkit/</span></pre>
+    </div>
+
+    <!-- @Component Annotation -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">@Component Annotation</h2>
+        <p class="text-sm text-gray-500 mb-4">Marks a Java class as a DOM component. Declared in <code class="text-amber-400">xss.it.jux.core.annotation</code>.</p>
+        <pre class="code-block"><span class="ann">@Component</span>(path = <span class="str">"components/sidebar.html"</span>)
+<span class="kw">public class</span> <span class="type">Sidebar</span> <span class="kw">extends</span> <span class="type">JuxComponent</span> {
+
+    <span class="ann">@Override</span>
+    <span class="kw">protected void</span> <span class="fn">onMount</span>(<span class="type">Element</span> root, <span class="type">Document</span> document) {
+        root.<span class="fn">byId</span>(<span class="str">"nav-home"</span>).<span class="fn">addEventHandler</span>(<span class="type">MouseEvent</span>.CLICK, e -&gt; {
+            <span class="cmt">// handle navigation</span>
+        });
+    }
+}
+
+<span class="cmt">// Mount the component into a container</span>
+document.<span class="fn">setContent</span>(<span class="str">"sidebar-mount"</span>, <span class="kw">new</span> <span class="type">Sidebar</span>());</pre>
+
+        <div class="mt-4">
+            <h3 class="text-sm font-semibold text-gray-300 mb-2">Annotation Fields</h3>
+            <table class="jux-table">
+                <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td class="font-mono text-pink-400 text-xs">path</td>
+                        <td class="text-cyan-400 text-xs">String</td>
+                        <td class="text-gray-400 text-xs">Classpath path to the HTML template file</td>
+                    </tr>
+                    <tr>
+                        <td class="font-mono text-pink-400 text-xs">selector</td>
+                        <td class="text-cyan-400 text-xs">String</td>
+                        <td class="text-gray-400 text-xs">Optional CSS selector for auto-mounting (default: "")</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- @JuxThread Annotation -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">@JuxThread Annotation</h2>
+        <p class="text-sm text-gray-500 mb-4">Documents thread-safety requirements. Methods annotated with <code class="text-amber-400">@JuxThread</code> must be called from the specified thread.</p>
+        <pre class="code-block"><span class="ann">@JuxThread</span>(<span class="str">"main"</span>)
+<span class="kw">public void</span> <span class="fn">show</span>() {
+    <span class="cmt">// Must be called from the main thread (tao event loop)</span>
+}
+
+<span class="ann">@JuxThread</span>(<span class="str">"any"</span>)
+<span class="kw">public</span> <span class="type">String</span> <span class="fn">getTitle</span>() {
+    <span class="cmt">// Safe to call from any thread</span>
+}</pre>
+    </div>
+
+    <!-- Exception Hierarchy -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Exception Hierarchy</h2>
+        <p class="text-sm text-gray-500 mb-4">All Jux exceptions live in <code class="text-amber-400">xss.it.jux.core.exception</code>. Checked exceptions for recoverable errors, unchecked for programming errors.</p>
+
+        <div id="exception-tree" class="p-4 rounded-lg bg-gray-900/50 border border-gray-800">
+            <span class="text-gray-600 text-xs italic">Loading...</span>
+        </div>
+
+        <div class="mt-4">
+            <h3 class="text-sm font-semibold text-gray-300 mb-2">Error Handling Example</h3>
+            <pre class="code-block"><span class="kw">try</span> {
+    document.<span class="fn">byId</span>(<span class="str">"missing"</span>).<span class="fn">setInnerText</span>(<span class="str">"Hello"</span>);
+} <span class="kw">catch</span> (<span class="type">JuxDomException</span> e) {
+    <span class="type">System</span>.err.<span class="fn">println</span>(<span class="str">"Selector: "</span> + e.<span class="fn">selector</span>());
+    <span class="type">System</span>.err.<span class="fn">println</span>(<span class="str">"JS Expr: "</span> + e.<span class="fn">jsExpression</span>());
+}
+
+<span class="cmt">// Factory method pattern for clean construction:</span>
+<span class="kw">throw</span> <span class="type">JuxDomException</span>.<span class="fn">forSelector</span>(<span class="str">"#missing"</span>, <span class="str">"Element not found"</span>);
+<span class="kw">throw</span> <span class="type">JuxScriptException</span>.<span class="fn">forScript</span>(<span class="str">"bad()"</span>, <span class="str">"SyntaxError"</span>);
+<span class="kw">throw</span> <span class="type">JuxIpcException</span>.<span class="fn">forCommand</span>(<span class="str">"greet"</span>, <span class="str">"Handler threw NPE"</span>);</pre>
+        </div>
+    </div>
+
+    <!-- Platform Enum Reference -->
+    <div class="demo-card">
+        <h2 class="text-lg font-semibold text-white mb-4">Enum Reference</h2>
+        <div class="grid grid-cols-2 gap-6">
+            <div>
+                <h3 class="text-sm font-semibold text-gray-300 mb-2">Platform.OS</h3>
+                <div class="space-y-1 text-[13px] font-mono">
+                    <div class="flex items-center gap-2"><span class="text-blue-400">WINDOWS</span><span class="text-gray-600">— Win32 + WebView2</span></div>
+                    <div class="flex items-center gap-2"><span class="text-gray-300">MACOS</span><span class="text-gray-600">— AppKit + WKWebView</span></div>
+                    <div class="flex items-center gap-2"><span class="text-orange-400">LINUX</span><span class="text-gray-600">— GTK + WebKitGTK</span></div>
+                    <div class="flex items-center gap-2"><span class="text-gray-500">UNKNOWN</span><span class="text-gray-600">— unsupported</span></div>
+                </div>
+            </div>
+            <div>
+                <h3 class="text-sm font-semibold text-gray-300 mb-2">Platform.Arch</h3>
+                <div class="space-y-1 text-[13px] font-mono">
+                    <div class="flex items-center gap-2"><span class="text-cyan-400">X86_64</span><span class="text-gray-600">— Intel/AMD 64-bit</span></div>
+                    <div class="flex items-center gap-2"><span class="text-pink-400">AARCH64</span><span class="text-gray-600">— ARM 64-bit (Apple Silicon)</span></div>
+                    <div class="flex items-center gap-2"><span class="text-gray-500">UNKNOWN</span><span class="text-gray-600">— unsupported</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
