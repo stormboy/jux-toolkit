@@ -47,7 +47,9 @@ runtime {
     modules = [
             'java.base',
             'java.logging',
+            'java.management',
             'java.net.http',
+            'jdk.management',
             'jdk.unsupported',
     ]
 
