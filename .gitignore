@@ -27,9 +27,7 @@ Thumbs.db
 # Misc
 *.log
 *.tmp
-/gradle/
+
 CLAUDE.md
-/json/
-/ref/
-/jfx/
-/Documentation/features/
+
+/gradle/wrapper/

@@ -1,0 +1,601 @@
+// ---------------------------------------------------------------------------
+//  env-setup.gradle — Automatic environment preparation for Jux Toolkit
+//
+//  Detects, verifies, and installs all native build prerequisites:
+//    - Rust toolchain (via rustup)
+//    - cbindgen (via cargo install)
+//    - CMake (platform-specific)
+//
+//  Tasks:
+//    ./gradlew envStatus          Print status of all prerequisites
+//    ./gradlew setupEnvironment   Install everything that is missing
+//    ./gradlew verifyEnvironment  Fail-fast if anything is missing
+//
+//  The buildNative task automatically runs verifyEnvironment first, so a
+//  plain './gradlew buildAll' will tell you exactly what is missing.
+// ---------------------------------------------------------------------------
+
+import org.gradle.internal.os.OperatingSystem
+
+// ── Shared helpers ──────────────────────────────────────────────────────────
+
+ext {
+    /**
+     * Quietly runs a command and returns its stdout, or null if the command
+     * is not found / returns non-zero.
+     */
+    quietExec = { String... cmd ->
+        try {
+            def proc = cmd.execute()
+            def stdout = new StringBuilder()
+            def stderr = new StringBuilder()
+            proc.consumeProcessOutput(stdout, stderr)
+            proc.waitForOrKill(30_000)
+            return proc.exitValue() == 0 ? stdout.toString().trim() : null
+        } catch (IOException ignored) {
+            // command not found on PATH
+            return null
+        }
+    }
+
+    /**
+     * Returns the shell prefix for the current OS.
+     * On Windows we need 'cmd /c' to resolve .cmd / .bat shims on PATH.
+     */
+    shellPrefix = { ->
+        OperatingSystem.current().isWindows() ? ['cmd', '/c'] : []
+    }
+
+    /**
+     * Runs a command through the OS shell so that PATH, .bashrc, .zshrc,
+     * and Windows .cmd shims are all resolved correctly.
+     */
+    shellExec = { String... cmd ->
+        def full = shellPrefix() + cmd.toList()
+        return quietExec(full as String[])
+    }
+
+    /**
+     * Returns the user-local cargo bin directory.
+     * Rust installs binaries here (e.g. cbindgen, cargo).
+     */
+    cargoBinDir = { ->
+        def cargoHome = System.getenv('CARGO_HOME')
+        if (cargoHome) return "${cargoHome}/bin"
+
+        def home = System.getProperty('user.home')
+        return "${home}/.cargo/bin"
+    }
+
+    /**
+     * Ensures the cargo bin directory is on PATH for child processes.
+     * Returns a Map suitable for ProcessBuilder.environment().putAll().
+     */
+    envWithCargo = { ->
+        def env = new HashMap<>(System.getenv())
+        def bin = cargoBinDir()
+        def sep = OperatingSystem.current().isWindows() ? ';' : ':'
+        def path = env.getOrDefault('PATH', '')
+        if (!path.contains(bin)) {
+            env.put('PATH', "${bin}${sep}${path}")
+        }
+        return env
+    }
+}
+
+// ── Detection helpers ───────────────────────────────────────────────────────
+
+ext {
+    detectRustup  = { -> shellExec('rustup', '--version') }
+    detectCargo   = { -> shellExec('cargo', '--version') }
+    detectRustc   = { -> shellExec('rustc', '--version') }
+    detectCbindgen = { -> shellExec('cbindgen', '--version') }
+    detectCmake   = { -> shellExec('cmake', '--version')?.readLines()?.first() }
+}
+
+// ── Status report ───────────────────────────────────────────────────────────
+
+tasks.register('envStatus') {
+    description = 'Print the status of all native build prerequisites.'
+    group = 'environment'
+
+    doLast {
+        def os = OperatingSystem.current()
+        def osLabel = os.isWindows() ? 'Windows' : os.isMacOsX() ? 'macOS' : 'Linux'
+
+        println ''
+        println '╔══════════════════════════════════════════════════════════════╗'
+        println '║              Jux Toolkit — Environment Status               ║'
+        println '╠══════════════════════════════════════════════════════════════╣'
+        printf  '║  Platform    : %-44s ║%n', "${osLabel} / ${detectArch()}"
+        printf  '║  Cargo home  : %-44s ║%n', cargoBinDir()
+        println '╠══════════════════════════════════════════════════════════════╣'
+
+        def rustup  = detectRustup()
+        def cargo   = detectCargo()
+        def rustc   = detectRustc()
+        def cbind   = detectCbindgen()
+        def cmake   = detectCmake()
+
+        def check = { name, result ->
+            def status = result ? "OK  ${result}" : 'MISSING'
+            def icon   = result ? '+' : '!'
+            printf '║  [%s] %-10s: %-43s ║%n', icon, name, status
+        }
+
+        check('rustup',    rustup)
+        check('cargo',     cargo)
+        check('rustc',     rustc)
+        check('cbindgen',  cbind)
+        check('cmake',     cmake)
+
+        println '╠══════════════════════════════════════════════════════════════╣'
+
+        if (!rustup || !cargo || !rustc || !cbind || !cmake) {
+            println '║  Some tools are missing.                                     ║'
+            println '║  Run:  ./gradlew setupEnvironment                            ║'
+            println '╚══════════════════════════════════════════════════════════════╝'
+        } else {
+            println '║  All prerequisites are installed. Ready to build.            ║'
+            println '╚══════════════════════════════════════════════════════════════╝'
+        }
+        println ''
+    }
+}
+
+// ── Verification (fail-fast) ────────────────────────────────────────────────
+
+tasks.register('verifyEnvironment') {
+    description = 'Verify all native build prerequisites are installed. Fails if anything is missing.'
+    group = 'environment'
+
+    doLast {
+        def missing = []
+        def hints   = []
+
+        if (!detectRustup() || !detectCargo() || !detectRustc()) {
+            missing << 'Rust toolchain (rustup + cargo + rustc)'
+            hints   << '  -> Run: ./gradlew setupRust'
+        }
+
+        if (!detectCbindgen()) {
+            missing << 'cbindgen'
+            hints   << '  -> Run: ./gradlew setupCbindgen'
+        }
+
+        if (!detectCmake()) {
+            missing << 'CMake'
+            hints   << '  -> Run: ./gradlew setupCmake'
+        }
+
+        if (missing) {
+            def msg = new StringBuilder()
+            msg.append('\n')
+            msg.append('Missing native build prerequisites:\n')
+            missing.eachWithIndex { tool, i ->
+                msg.append("  ${i + 1}. ${tool}\n")
+            }
+            msg.append('\nTo install everything automatically:\n')
+            msg.append('  ./gradlew setupEnvironment\n')
+            msg.append('\nOr install individually:\n')
+            hints.each { msg.append("${it}\n") }
+            throw new GradleException(msg.toString())
+        }
+
+        logger.lifecycle('All native build prerequisites verified.')
+    }
+}
+
+// ── Rust installation via rustup ────────────────────────────────────────────
+
+tasks.register('setupRust') {
+    description = 'Install the Rust toolchain via rustup (if not already installed).'
+    group = 'environment'
+
+    doLast {
+        if (detectRustup() && detectCargo() && detectRustc()) {
+            logger.lifecycle('Rust toolchain already installed — skipping.')
+            logger.lifecycle("  rustc: ${detectRustc()}")
+            logger.lifecycle("  cargo: ${detectCargo()}")
+            return
+        }
+
+        logger.lifecycle('Installing Rust toolchain via rustup...')
+        def os = OperatingSystem.current()
+
+        if (os.isWindows()) {
+            installRustWindows()
+        } else {
+            installRustUnix()
+        }
+
+        // Verify installation succeeded
+        // Refresh PATH detection by checking the known install path directly
+        def cargoDir = cargoBinDir()
+        def rustcPath = os.isWindows() ? "${cargoDir}\\rustc.exe" : "${cargoDir}/rustc"
+        if (!new File(rustcPath).exists()) {
+            throw new GradleException(
+                "Rust installation completed but rustc not found at ${rustcPath}.\n" +
+                "You may need to restart your terminal and re-run this task."
+            )
+        }
+
+        logger.lifecycle('Rust toolchain installed successfully.')
+        logger.lifecycle("  Location: ${cargoDir}")
+        logger.lifecycle('  NOTE: You may need to restart your terminal for PATH changes to take effect.')
+    }
+}
+
+/**
+ * Downloads and runs rustup-init.exe on Windows.
+ * Uses PowerShell to download the installer, then runs it with -y for unattended install.
+ */
+void installRustWindows() {
+    def tempDir = new File(System.getProperty('java.io.tmpdir'), 'jux-rust-setup')
+    tempDir.mkdirs()
+    def installer = new File(tempDir, 'rustup-init.exe')
+
+    logger.lifecycle('  Downloading rustup-init.exe ...')
+
+    // Download using PowerShell (available on all modern Windows)
+    def downloadCmd = [
+        'powershell', '-NoProfile', '-Command',
+        "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+        "Invoke-WebRequest -Uri 'https://win.rustup.rs/x86_64' -OutFile '${installer.absolutePath}'"
+    ]
+    def dlProc = downloadCmd.execute()
+    dlProc.waitForOrKill(120_000)
+    if (dlProc.exitValue() != 0) {
+        throw new GradleException("Failed to download rustup-init.exe. Check your internet connection.")
+    }
+
+    logger.lifecycle('  Running rustup-init.exe (unattended) ...')
+
+    // Run installer: -y = accept defaults, --default-toolchain stable
+    def installCmd = [installer.absolutePath, '-y', '--default-toolchain', 'stable']
+    def installProc = installCmd.execute()
+    def stdout = new StringBuilder()
+    def stderr = new StringBuilder()
+    installProc.consumeProcessOutput(stdout, stderr)
+    installProc.waitForOrKill(300_000)
+
+    if (installProc.exitValue() != 0) {
+        logger.error("rustup-init stderr: ${stderr}")
+        throw new GradleException("rustup-init.exe failed with exit code ${installProc.exitValue()}.")
+    }
+
+    logger.lifecycle('  rustup-init completed.')
+
+    // Clean up
+    installer.delete()
+    tempDir.delete()
+}
+
+/**
+ * Downloads and runs the rustup install script on macOS / Linux.
+ */
+void installRustUnix() {
+    logger.lifecycle('  Downloading and running rustup installer ...')
+
+    // The canonical rustup install one-liner, piped to sh with -y
+    def cmd = ['sh', '-c', 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable']
+    def proc = cmd.execute()
+    def stdout = new StringBuilder()
+    def stderr = new StringBuilder()
+    proc.consumeProcessOutput(stdout, stderr)
+    proc.waitForOrKill(300_000)
+
+    if (proc.exitValue() != 0) {
+        logger.error("rustup stderr: ${stderr}")
+        throw new GradleException("Rust installation failed. Check your internet connection and try again.")
+    }
+
+    logger.lifecycle('  rustup installer completed.')
+}
+
+// ── cbindgen installation via cargo ─────────────────────────────────────────
+
+tasks.register('setupCbindgen') {
+    description = 'Install cbindgen via cargo install (if not already installed).'
+    group = 'environment'
+
+    doLast {
+        if (detectCbindgen()) {
+            logger.lifecycle("cbindgen already installed — skipping. (${detectCbindgen()})")
+            return
+        }
+
+        // Ensure cargo is available
+        if (!detectCargo()) {
+            throw new GradleException(
+                "Cannot install cbindgen: cargo is not installed.\n" +
+                "Run './gradlew setupRust' first."
+            )
+        }
+
+        logger.lifecycle('Installing cbindgen via cargo install ...')
+
+        def cmd = shellPrefix() + ['cargo', 'install', 'cbindgen']
+        def proc = cmd.execute(envWithCargo().collect { k, v -> "${k}=${v}" }, null)
+        def stdout = new StringBuilder()
+        def stderr = new StringBuilder()
+        proc.consumeProcessOutput(stdout, stderr)
+        proc.waitForOrKill(600_000)  // cbindgen compilation can take a while
+
+        if (proc.exitValue() != 0) {
+            logger.error("cargo install cbindgen stderr:\n${stderr}")
+            throw new GradleException("Failed to install cbindgen. See error output above.")
+        }
+
+        logger.lifecycle('cbindgen installed successfully.')
+    }
+}
+
+// ── CMake installation ──────────────────────────────────────────────────────
+
+tasks.register('setupCmake') {
+    description = 'Install CMake using the platform package manager (if not already installed).'
+    group = 'environment'
+
+    doLast {
+        if (detectCmake()) {
+            logger.lifecycle("CMake already installed — skipping. (${detectCmake()})")
+            return
+        }
+
+        def os = OperatingSystem.current()
+        logger.lifecycle('Installing CMake ...')
+
+        if (os.isWindows()) {
+            installCmakeWindows()
+        } else if (os.isMacOsX()) {
+            installCmakeMac()
+        } else {
+            installCmakeLinux()
+        }
+
+        // Verify
+        def version = detectCmake()
+        if (!version) {
+            logger.warn('CMake installation completed but cmake is not yet on PATH.')
+            logger.warn('You may need to restart your terminal.')
+        } else {
+            logger.lifecycle("CMake installed successfully. (${version})")
+        }
+    }
+}
+
+/**
+ * Installs CMake on Windows via winget (built into Windows 10 1709+ and Windows 11).
+ * Falls back to downloading the MSI installer from GitHub if winget is not available.
+ */
+void installCmakeWindows() {
+    // Try winget first (available on all modern Windows)
+    def wingetCheck = quietExec('cmd', '/c', 'winget', '--version')
+    if (wingetCheck) {
+        logger.lifecycle('  Installing via winget ...')
+        def cmd = ['cmd', '/c', 'winget', 'install', '--id', 'Kitware.CMake',
+                   '--accept-package-agreements', '--accept-source-agreements', '--silent']
+        def proc = cmd.execute()
+        def stdout = new StringBuilder()
+        def stderr = new StringBuilder()
+        proc.consumeProcessOutput(stdout, stderr)
+        proc.waitForOrKill(300_000)
+
+        if (proc.exitValue() == 0) {
+            logger.lifecycle('  CMake installed via winget.')
+            return
+        }
+        logger.warn("  winget install failed (exit ${proc.exitValue()}), trying direct download...")
+    }
+
+    // Fallback: download CMake ZIP from GitHub and extract to ~/.jux-toolkit/cmake/
+    def cmakeVersion = '3.31.6'
+    def zipName = "cmake-${cmakeVersion}-windows-x86_64.zip"
+    def downloadUrl = "https://github.com/Kitware/CMake/releases/download/v${cmakeVersion}/${zipName}"
+    def juxHome = new File(System.getProperty('user.home'), '.jux-toolkit')
+    def cmakeDir = new File(juxHome, 'cmake')
+    def zipFile = new File(juxHome, zipName)
+
+    juxHome.mkdirs()
+
+    logger.lifecycle("  Downloading CMake ${cmakeVersion} ...")
+    def dlCmd = [
+        'powershell', '-NoProfile', '-Command',
+        "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+        "Invoke-WebRequest -Uri '${downloadUrl}' -OutFile '${zipFile.absolutePath}'"
+    ]
+    def dlProc = dlCmd.execute()
+    dlProc.waitForOrKill(300_000)
+    if (dlProc.exitValue() != 0) {
+        throw new GradleException("Failed to download CMake from ${downloadUrl}")
+    }
+
+    logger.lifecycle('  Extracting ...')
+    def extractCmd = [
+        'powershell', '-NoProfile', '-Command',
+        "Expand-Archive -Path '${zipFile.absolutePath}' -DestinationPath '${cmakeDir.absolutePath}' -Force"
+    ]
+    def exProc = extractCmd.execute()
+    exProc.waitForOrKill(120_000)
+    if (exProc.exitValue() != 0) {
+        throw new GradleException("Failed to extract CMake archive.")
+    }
+
+    zipFile.delete()
+
+    // Add to user PATH via setx (persistent)
+    def cmakeBin = "${cmakeDir.absolutePath}\\cmake-${cmakeVersion}-windows-x86_64\\bin"
+    logger.lifecycle("  Adding CMake to user PATH: ${cmakeBin}")
+    def pathCmd = ['cmd', '/c', 'setx', 'PATH', "%PATH%;${cmakeBin}"]
+    pathCmd.execute().waitForOrKill(10_000)
+
+    // Also update current process PATH so subsequent tasks can find cmake
+    System.setProperty('cmake.path', "${cmakeBin}/cmake.exe")
+
+    logger.lifecycle("  CMake ${cmakeVersion} installed to ${cmakeDir}")
+    logger.lifecycle('  NOTE: Restart your terminal for PATH changes to take effect.')
+}
+
+/**
+ * Installs CMake on macOS via Homebrew.
+ */
+void installCmakeMac() {
+    def brewCheck = quietExec('brew', '--version')
+    if (!brewCheck) {
+        throw new GradleException(
+            "CMake is not installed and Homebrew is not available.\n" +
+            "Install Homebrew first: /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"\n" +
+            "Then run: brew install cmake\n" +
+            "Or download CMake from https://cmake.org/download/"
+        )
+    }
+
+    logger.lifecycle('  Installing via Homebrew ...')
+    def proc = ['brew', 'install', 'cmake'].execute()
+    def stdout = new StringBuilder()
+    def stderr = new StringBuilder()
+    proc.consumeProcessOutput(stdout, stderr)
+    proc.waitForOrKill(300_000)
+
+    if (proc.exitValue() != 0) {
+        logger.error("brew install cmake stderr:\n${stderr}")
+        throw new GradleException("Failed to install CMake via Homebrew.")
+    }
+
+    logger.lifecycle('  CMake installed via Homebrew.')
+}
+
+/**
+ * Installs CMake on Linux via the system package manager.
+ * Tries apt-get, dnf, yum, pacman, zypper in order.
+ */
+void installCmakeLinux() {
+    // Detect available package manager
+    def pkgManagers = [
+        ['apt-get', ['sudo', 'apt-get', 'install', '-y', 'cmake', 'build-essential']],
+        ['dnf',     ['sudo', 'dnf', 'install', '-y', 'cmake', 'gcc', 'gcc-c++', 'make']],
+        ['yum',     ['sudo', 'yum', 'install', '-y', 'cmake', 'gcc', 'gcc-c++', 'make']],
+        ['pacman',  ['sudo', 'pacman', '-S', '--noconfirm', 'cmake', 'base-devel']],
+        ['zypper',  ['sudo', 'zypper', 'install', '-y', 'cmake', 'gcc', 'gcc-c++', 'make']],
+    ]
+
+    for (entry in pkgManagers) {
+        def name = entry[0]
+        def cmd  = entry[1]
+
+        def check = quietExec('which', name)
+        if (check) {
+            logger.lifecycle("  Installing via ${name} ...")
+            def proc = (cmd as List<String>).execute()
+            def stdout = new StringBuilder()
+            def stderr = new StringBuilder()
+            proc.consumeProcessOutput(stdout, stderr)
+            proc.waitForOrKill(300_000)
+
+            if (proc.exitValue() == 0) {
+                logger.lifecycle("  CMake installed via ${name}.")
+                return
+            } else {
+                logger.warn("  ${name} install failed (exit ${proc.exitValue()}). Trying next...")
+            }
+        }
+    }
+
+    throw new GradleException(
+        "Could not install CMake automatically. No supported package manager found.\n" +
+        "Please install CMake manually: https://cmake.org/download/"
+    )
+}
+
+// ── Visual C++ Build Tools check (Windows only) ─────────────────────────────
+
+tasks.register('checkBuildTools') {
+    description = 'Check for C/C++ build tools required for Rust compilation.'
+    group = 'environment'
+
+    doLast {
+        def os = OperatingSystem.current()
+
+        if (os.isWindows()) {
+            // Rust on Windows needs the MSVC linker. Check for cl.exe or link.exe
+            // via the VS installation. vswhere is the canonical detector.
+            def vsWhere = "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe"
+            if (new File(vsWhere).exists()) {
+                def result = quietExec(vsWhere, '-latest', '-property', 'installationPath')
+                if (result) {
+                    logger.lifecycle("Visual Studio found: ${result}")
+                    return
+                }
+            }
+
+            // Also check for Build Tools via where link.exe
+            def linkCheck = quietExec('cmd', '/c', 'where', 'link.exe')
+            if (linkCheck) {
+                logger.lifecycle("MSVC linker found on PATH.")
+                return
+            }
+
+            logger.warn('')
+            logger.warn('WARNING: Visual Studio Build Tools may not be installed.')
+            logger.warn('Rust on Windows requires the MSVC C++ build tools.')
+            logger.warn('')
+            logger.warn('Install via one of:')
+            logger.warn('  1. Visual Studio Installer -> "Desktop development with C++"')
+            logger.warn('  2. winget install Microsoft.VisualStudio.2022.BuildTools')
+            logger.warn('  3. https://visualstudio.microsoft.com/visual-cpp-build-tools/')
+            logger.warn('')
+        } else if (os.isMacOsX()) {
+            def xcodeCheck = quietExec('xcode-select', '-p')
+            if (!xcodeCheck) {
+                logger.warn('Xcode Command Line Tools not found. Install with:')
+                logger.warn('  xcode-select --install')
+            } else {
+                logger.lifecycle("Xcode CLT found: ${xcodeCheck}")
+            }
+        } else {
+            // Linux — check for gcc/cc
+            def gccCheck = quietExec('gcc', '--version')
+            def ccCheck  = quietExec('cc', '--version')
+            if (!gccCheck && !ccCheck) {
+                logger.warn('No C compiler found. Install build-essential (Debian/Ubuntu) or gcc (Fedora/Arch).')
+            } else {
+                logger.lifecycle("C compiler found.")
+            }
+        }
+    }
+}
+
+// ── Master setup task ───────────────────────────────────────────────────────
+
+tasks.register('setupEnvironment') {
+    description = 'Install all missing native build prerequisites (Rust, cbindgen, CMake).'
+    group = 'environment'
+
+    dependsOn 'checkBuildTools'
+    dependsOn 'setupRust'
+    dependsOn 'setupCbindgen'
+    dependsOn 'setupCmake'
+
+    doLast {
+        println ''
+        println '============================================'
+        println '  Environment setup complete.'
+        println '  Run: ./gradlew envStatus'
+        println '  to verify, then: ./gradlew buildAll'
+        println '============================================'
+        println ''
+    }
+}
+
+// Ensure correct order: Rust first, then cbindgen (needs cargo)
+tasks.named('setupCbindgen') { mustRunAfter 'setupRust' }
+tasks.named('setupCmake') { mustRunAfter 'checkBuildTools' }
+
+// ── Wire verification into the native build pipeline ────────────────────────
+// buildNative depends on verifyEnvironment so './gradlew buildAll' fails
+// early with a clear message instead of a cryptic "cargo: not found" error.
+
+tasks.matching { it.name == 'buildNative' }.configureEach {
+    dependsOn 'verifyEnvironment'
+}
