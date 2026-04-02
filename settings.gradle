@@ -5,6 +5,7 @@ include(
         'jux-core',
         'jux-dom',
         'jux-net',
+        'jux-robot',
         'jux-ui',
         'demo',
 )

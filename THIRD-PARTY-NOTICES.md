@@ -66,7 +66,27 @@ Serialization framework used internally for JSON IPC message handling.
 - **Copyright:** Copyright (c) 2014 The image-rs Developers
 - **Repository:** https://github.com/image-rs/image
 
-Image decoding library used for window icons and tray icon support.
+Image encoding and decoding library used for window icons, tray icon
+support, and screen capture image export (PNG, JPEG, BMP) in jux-robot.
+
+### enigo
+
+- **License:** MIT
+- **Copyright:** Copyright (c) 2016 Dustin Bensing
+- **Repository:** https://github.com/enigo-rs/enigo
+
+Cross-platform input simulation library used by jux-robot for
+programmatic mouse movement, clicking, scrolling, keyboard input,
+and text entry.
+
+### xcap
+
+- **License:** Apache-2.0
+- **Copyright:** Copyright (c) 2023 nashaofu
+- **Repository:** https://github.com/nashaofu/xcap
+
+Cross-platform screen capture library used by jux-robot for full-screen
+and region screenshots, pixel color sampling, and monitor enumeration.
 
 ### windows-sys / windows
 

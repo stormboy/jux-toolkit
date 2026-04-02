@@ -26,6 +26,7 @@ None of this would be possible without the incredible work of the [Tauri](https:
 | [**jux-dom**](jux-dom/README.md) | Document, Element hierarchy, events, components | DOM manipulation from Java |
 | [**jux-ui**](jux-ui/README.md) | Application, Window, IPC, POJO Databind, DevTools | Application framework & native bridge |
 | [**jux-net**](jux-net/README.md) | Request/response interception, CORS, filtering | Network interception layer |
+| [**jux-robot**](jux-robot/README.md) | Mouse, keyboard, screen capture, pixel color | Desktop automation via Rust FFI |
 
 ### Animation & Transitions
 
@@ -78,9 +79,15 @@ demo (examples)
   |
   +-- jux-dom (direct)
   +-- jux-net (direct)
+
+jux-robot          <-- Standalone desktop automation
+  |
+  +-- jux-core     Platform, native library loading
+        |
+        +-- jux-base   Properties, collections, bindings, JSON
 ```
 
-**Key rule:** Only `jux-ui` calls native FFI directly. All other modules access native functionality through `jux-ui`'s public API.
+**Key rule:** `jux-ui` and `jux-robot` call native FFI directly. All other modules access native functionality through `jux-ui`'s public API.
 
 ---
 
@@ -94,7 +101,7 @@ demo (examples)
 
 ```
 --enable-preview
---enable-native-access=xss.it.jux.ui
+--enable-native-access=xss.it.jux.ui,xss.it.jux.robot
 ```
 
 ---

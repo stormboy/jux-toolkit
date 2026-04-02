@@ -1,0 +1,55 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'xss.it.jux.robot'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['--enable-preview', '-Xlint:all', '-Xlint:-preview', '-Xlint:-module', '-Xlint:-restricted']
+}
+
+dependencies {
+    api project(':jux-core')
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs(
+            '--enable-preview',
+            '--enable-native-access=ALL-UNNAMED'
+    )
+}
+
+compileTestJava {
+    options.compilerArgs += ['--enable-preview']
+}
+
+jar {
+    archiveBaseName = 'jux-robot'
+    manifest {
+        attributes(
+                'name': 'jux-robot',
+                'version': version,
+                'description': 'Jux Toolkit Robot - Desktop Automation via Rust FFI',
+                'author': 'Xtreme Software Solutions (XSS&IT)',
+                'Implementation-Title': 'Jux Robot',
+                'Implementation-Version': project.version,
+                'Automatic-Module-Name': 'xss.it.jux.robot'
+        )
+    }
+}

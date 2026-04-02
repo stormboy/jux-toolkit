@@ -50,12 +50,13 @@ public class ShowcaseSidebar extends JuxComponent {
             "drag-scroll-events", "event-advanced",
             "window-props", "window-events", "custom-chrome", "ipc", "messaging", "databind", "devtools",
             "dialogs", "multi-window", "context-menu", "tray", "notification", "plugin",
-            "interceptors", "network-events", "network-utils"
+            "interceptors", "network-events", "network-utils",
+            "robot"
     };
 
     /** Section IDs used in data-section attributes. */
     private static final String[] SECTIONS = {
-            "overview", "base", "core", "dom", "events", "ui", "net"
+            "overview", "base", "core", "dom", "events", "ui", "net", "robot"
     };
 
     /** Callback when a page is selected. */

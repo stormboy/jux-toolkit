@@ -1,0 +1,136 @@
+<div class="p-8 space-y-8 fade-in">
+    <!-- Header -->
+    <div>
+        <div class="flex items-center gap-3 mb-2">
+            <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                <i class="fa-solid fa-robot text-orange-400 text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-white">Robot — Desktop Automation</h1>
+                <p class="text-sm text-gray-400">Mouse control, keyboard simulation, screen capture, pixel color</p>
+            </div>
+        </div>
+        <div class="flex gap-2 mt-3">
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-orange-500/10 text-orange-400 border border-orange-500/20">jux-robot</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-800 text-gray-400 border border-gray-700">Rust FFI</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-800 text-gray-400 border border-gray-700">No AWT/Swing</span>
+        </div>
+    </div>
+
+    <!-- Screen Capture Tool -->
+    <div class="jux-card">
+        <h2 class="text-lg font-semibold text-white mb-1">Screen Capture Tool</h2>
+        <p class="text-sm text-gray-400 mb-4">Opens a separate window with live screen capture controls. Capture full screens, regions, inspect pixel colors, and track mouse position.</p>
+
+        <div class="flex flex-wrap gap-3 mb-4">
+            <button id="robot-open-tool" class="jux-btn jux-btn-accent">
+                <i class="fa-solid fa-up-right-from-square mr-1"></i> Open Robot Tool Window
+            </button>
+            <button id="robot-open-magnifier" class="jux-btn jux-btn-accent">
+                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Open Magnifier
+            </button>
+            <button id="robot-capture-full" class="jux-btn">
+                <i class="fa-solid fa-desktop mr-1"></i> Capture Full Screen
+            </button>
+            <button id="robot-capture-region" class="jux-btn">
+                <i class="fa-solid fa-crop-simple mr-1"></i> Capture Region (200x200)
+            </button>
+            <button id="robot-save-capture" class="jux-btn" style="display:none">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Save to Desktop
+            </button>
+        </div>
+
+        <!-- Capture Preview -->
+        <div id="robot-capture-preview" class="bg-gray-900/60 border border-gray-800 rounded-lg overflow-hidden mb-4" style="display:none">
+            <div class="flex items-center justify-between px-3 py-2 border-b border-gray-800">
+                <span id="robot-capture-label" class="text-xs text-gray-400">Capture Preview</span>
+                <button id="robot-capture-close" class="text-gray-500 hover:text-gray-300 text-xs cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex items-center justify-center p-2" style="max-height:350px;overflow:auto">
+                <img id="robot-capture-img" style="max-width:100%;max-height:330px;border-radius:4px" alt="capture"/>
+            </div>
+        </div>
+
+        <!-- Quick Info Row -->
+        <div class="grid grid-cols-3 gap-3 mb-4">
+            <div class="bg-gray-900/60 border border-gray-800 rounded-lg p-3">
+                <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Mouse Position</div>
+                <div id="robot-mouse-pos" class="text-lg font-mono text-white">— , —</div>
+            </div>
+            <div class="bg-gray-900/60 border border-gray-800 rounded-lg p-3">
+                <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Pixel Color</div>
+                <div class="flex items-center gap-2">
+                    <div id="robot-pixel-swatch" class="w-8 h-8 rounded border border-gray-700" style="background:#000"></div>
+                    <div id="robot-pixel-hex" class="text-sm font-mono text-white">#000000</div>
+                </div>
+            </div>
+            <div class="bg-gray-900/60 border border-gray-800 rounded-lg p-3">
+                <div class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Monitors</div>
+                <div id="robot-monitors" class="text-sm font-mono text-white">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mouse Control -->
+    <div class="jux-card">
+        <h2 class="text-lg font-semibold text-white mb-1">Mouse Control</h2>
+        <p class="text-sm text-gray-400 mb-4">Move, click, scroll, and drag the mouse programmatically.</p>
+
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block">Move to (x, y)</label>
+                <div class="flex gap-2">
+                    <input id="robot-move-x" type="number" value="500" class="jux-input flex-1" placeholder="X"/>
+                    <input id="robot-move-y" type="number" value="300" class="jux-input flex-1" placeholder="Y"/>
+                    <button id="robot-move-btn" class="jux-btn">Move</button>
+                </div>
+            </div>
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block">Smooth Move (duration ms)</label>
+                <div class="flex gap-2">
+                    <input id="robot-smooth-ms" type="number" value="500" class="jux-input flex-1" placeholder="ms"/>
+                    <button id="robot-smooth-btn" class="jux-btn">Smooth Move</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-4">
+            <button id="robot-click-left" class="jux-btn"><i class="fa-solid fa-arrow-pointer mr-1"></i> Left Click</button>
+            <button id="robot-click-right" class="jux-btn"><i class="fa-solid fa-arrow-pointer mr-1"></i> Right Click</button>
+            <button id="robot-click-middle" class="jux-btn"><i class="fa-solid fa-arrow-pointer mr-1"></i> Middle Click</button>
+            <button id="robot-dbl-click" class="jux-btn"><i class="fa-solid fa-arrow-pointer mr-1"></i> Double Click</button>
+            <button id="robot-scroll-up" class="jux-btn"><i class="fa-solid fa-arrow-up mr-1"></i> Scroll Up</button>
+            <button id="robot-scroll-down" class="jux-btn"><i class="fa-solid fa-arrow-down mr-1"></i> Scroll Down</button>
+        </div>
+    </div>
+
+    <!-- Keyboard Control -->
+    <div class="jux-card">
+        <h2 class="text-lg font-semibold text-white mb-1">Keyboard Control</h2>
+        <p class="text-sm text-gray-400 mb-4">Simulate key presses and type text.</p>
+
+        <div class="mb-4">
+            <label class="text-xs text-gray-500 mb-1 block">Type Text</label>
+            <div class="flex gap-2">
+                <input id="robot-text-input" type="text" value="Hello from Jux Robot!" class="jux-input flex-1" placeholder="Text to type..."/>
+                <button id="robot-type-btn" class="jux-btn jux-btn-accent"><i class="fa-solid fa-keyboard mr-1"></i> Type It</button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <button id="robot-key-enter" class="jux-btn">Enter</button>
+            <button id="robot-key-tab" class="jux-btn">Tab</button>
+            <button id="robot-key-esc" class="jux-btn">Escape</button>
+            <button id="robot-key-space" class="jux-btn">Space</button>
+            <button id="robot-key-ctrl-a" class="jux-btn">Ctrl+A</button>
+            <button id="robot-key-ctrl-c" class="jux-btn">Ctrl+C</button>
+            <button id="robot-key-ctrl-v" class="jux-btn">Ctrl+V</button>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="jux-card">
+        <h2 class="text-lg font-semibold text-white mb-3">Activity Log</h2>
+        <div id="robot-log" class="log-area max-h-[200px] overflow-y-auto space-y-1"></div>
+    </div>
+</div>

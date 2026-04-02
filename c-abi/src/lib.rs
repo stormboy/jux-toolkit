@@ -23,6 +23,7 @@ pub mod ipc;
 pub mod menu;
 pub mod notification;
 pub mod plugin;
+pub mod robot;
 pub mod strings;
 pub mod tray;
 pub mod webview;

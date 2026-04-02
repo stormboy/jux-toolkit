@@ -26,6 +26,7 @@ dependencies {
     implementation project(':jux-ui')
     implementation project(':jux-dom')
     implementation project(':jux-net')
+    implementation project(':jux-robot')
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

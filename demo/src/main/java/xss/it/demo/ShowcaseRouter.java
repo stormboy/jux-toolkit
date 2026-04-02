@@ -122,6 +122,9 @@ public class ShowcaseRouter {
             case "network-events" -> new NetworkEventsPage();
             case "network-utils" -> new NetworkUtilsPage();
 
+            // jux-robot
+            case "robot" -> new RobotPage(window);
+
             // Special pages
             case "about" -> new AboutPage();
 

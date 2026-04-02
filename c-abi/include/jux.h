@@ -491,6 +491,309 @@ struct JuxResult jux_notification_show(const char *app_name,
  bool jux_plugin_is_registered(void *_app, const char *name);
 
 /**
+ * Presses a key down without releasing it.
+ *
+ * # Parameters
+ * - `keycode`: platform-agnostic key code from the Java `KeyCode` enum
+ */
+ struct JuxResult jux_robot_key_press(uint32_t keycode);
+
+/**
+ * Releases a previously pressed key.
+ *
+ * # Parameters
+ * - `keycode`: platform-agnostic key code from the Java `KeyCode` enum
+ */
+ struct JuxResult jux_robot_key_release(uint32_t keycode);
+
+/**
+ * Types a key (press then release).
+ *
+ * # Parameters
+ * - `keycode`: platform-agnostic key code from the Java `KeyCode` enum
+ */
+ struct JuxResult jux_robot_key_type(uint32_t keycode);
+
+/**
+ * Types an entire text string, handling Unicode and keyboard layout translation.
+ *
+ * This is the preferred way to enter text (as opposed to individual key codes)
+ * because `enigo` handles character-to-keystroke translation internally.
+ *
+ * # Parameters
+ * - `text`: UTF-8 C string to type
+ */
+ struct JuxResult jux_robot_type_text(const char *text);
+
+/**
+ * Moves the mouse cursor to the given absolute screen coordinates.
+ *
+ * # Parameters
+ * - `x`: horizontal position in logical pixels
+ * - `y`: vertical position in logical pixels
+ */
+ struct JuxResult jux_robot_mouse_move(int32_t x, int32_t y);
+
+/**
+ * Moves the mouse cursor smoothly (linearly interpolated) to the target
+ * coordinates over the specified duration.
+ *
+ * # Parameters
+ * - `x`: target horizontal position in logical pixels
+ * - `y`: target vertical position in logical pixels
+ * - `duration_ms`: animation duration in milliseconds (0 = instant)
+ */
+ struct JuxResult jux_robot_mouse_move_smooth(int32_t x, int32_t y, uint32_t duration_ms);
+
+/**
+ * Simulates a single mouse button click (press + release) at the current position.
+ *
+ * # Parameters
+ * - `button`: 0 = Left, 1 = Right, 2 = Middle
+ */
+ struct JuxResult jux_robot_mouse_click(uint32_t button);
+
+/**
+ * Simulates a double-click at the current position.
+ *
+ * # Parameters
+ * - `button`: 0 = Left, 1 = Right, 2 = Middle
+ */
+ struct JuxResult jux_robot_mouse_double_click(uint32_t button);
+
+/**
+ * Presses a mouse button down without releasing it.
+ *
+ * # Parameters
+ * - `button`: 0 = Left, 1 = Right, 2 = Middle
+ */
+ struct JuxResult jux_robot_mouse_press(uint32_t button);
+
+/**
+ * Releases a previously pressed mouse button.
+ *
+ * # Parameters
+ * - `button`: 0 = Left, 1 = Right, 2 = Middle
+ */
+ struct JuxResult jux_robot_mouse_release(uint32_t button);
+
+/**
+ * Scrolls the mouse wheel by the given deltas.
+ *
+ * # Parameters
+ * - `delta_x`: horizontal scroll amount (positive = right)
+ * - `delta_y`: vertical scroll amount (positive = down/away from user)
+ */
+ struct JuxResult jux_robot_mouse_scroll(int32_t delta_x, int32_t delta_y);
+
+/**
+ * Simulates a mouse drag from one position to another.
+ *
+ * Moves to `(from_x, from_y)`, presses the button, smoothly moves to
+ * `(to_x, to_y)`, then releases the button.
+ *
+ * # Parameters
+ * - `from_x`, `from_y`: start position
+ * - `to_x`, `to_y`: end position
+ * - `button`: 0 = Left, 1 = Right, 2 = Middle
+ */
+
+struct JuxResult jux_robot_mouse_drag(int32_t from_x,
+                                      int32_t from_y,
+                                      int32_t to_x,
+                                      int32_t to_y,
+                                      uint32_t button);
+
+/**
+ * Retrieves the current mouse cursor position.
+ *
+ * # Parameters
+ * - `out_x`: pointer to receive the horizontal position
+ * - `out_y`: pointer to receive the vertical position
+ */
+ struct JuxResult jux_robot_mouse_position(int32_t *out_x, int32_t *out_y);
+
+/**
+ * Captures the entire screen of the monitor at the given index.
+ *
+ * The pixel data is RGBA, 4 bytes per pixel, row-major order.
+ * The caller **must** free the returned buffer via [`jux_robot_free_capture`].
+ *
+ * # Parameters
+ * - `monitor_index`: zero-based monitor index (-1 = primary monitor)
+ * - `out_width`: receives the capture width in physical pixels
+ * - `out_height`: receives the capture height in physical pixels
+ * - `out_data`: receives a pointer to the RGBA pixel buffer
+ * - `out_len`: receives the byte length of the pixel buffer
+ */
+
+struct JuxResult jux_robot_capture_screen(int32_t monitor_index,
+                                          int32_t *out_width,
+                                          int32_t *out_height,
+                                          uint8_t **out_data,
+                                          uintptr_t *out_len);
+
+/**
+ * Captures a rectangular region of the screen.
+ *
+ * The coordinates are in absolute virtual desktop coordinates (logical).
+ * Automatically finds the correct monitor for the region's top-left corner
+ * and captures from it. Works correctly on multi-monitor setups.
+ *
+ * # Parameters
+ * - `x`, `y`: top-left corner of the region (absolute screen coords)
+ * - `w`, `h`: width and height of the region
+ * - `out_width`, `out_height`, `out_data`, `out_len`: same as [`jux_robot_capture_screen`]
+ */
+
+struct JuxResult jux_robot_capture_region(int32_t x,
+                                          int32_t y,
+                                          int32_t w,
+                                          int32_t h,
+                                          int32_t *out_width,
+                                          int32_t *out_height,
+                                          uint8_t **out_data,
+                                          uintptr_t *out_len);
+
+/**
+ * Frees a pixel buffer previously returned by a capture function.
+ *
+ * # Safety
+ * `data` must be a pointer returned by `jux_robot_capture_screen` or
+ * `jux_robot_capture_region`, and `len` must be the associated length.
+ * Calling this with any other pointer is undefined behavior.
+ */
+ void jux_robot_free_capture(uint8_t *data, uintptr_t len);
+
+/**
+ * Retrieves the color of a single pixel at the given absolute screen coordinates.
+ *
+ * Automatically finds the monitor containing the point and converts to
+ * monitor-local coordinates. Works correctly on multi-monitor setups where
+ * coordinates may be negative (monitors above/left of primary).
+ *
+ * # Parameters
+ * - `x`, `y`: absolute screen coordinates (virtual desktop)
+ * - `out_r`, `out_g`, `out_b`, `out_a`: receive the RGBA components (0–255)
+ */
+
+struct JuxResult jux_robot_pixel_color(int32_t x,
+                                       int32_t y,
+                                       uint8_t *out_r,
+                                       uint8_t *out_g,
+                                       uint8_t *out_b,
+                                       uint8_t *out_a);
+
+/**
+ * Returns the number of connected monitors.
+ *
+ * # Parameters
+ * - `out_count`: receives the monitor count
+ */
+ struct JuxResult jux_robot_screen_count(int32_t *out_count);
+
+/**
+ * Retrieves information about a specific monitor.
+ *
+ * # Parameters
+ * - `index`: zero-based monitor index
+ * - `out_x`, `out_y`: receive the monitor's top-left position in virtual desktop coords
+ * - `out_w`, `out_h`: receive the monitor's resolution in physical pixels
+ * - `out_scale`: receives the DPI scale factor (e.g. 1.0, 1.25, 2.0)
+ * - `out_primary`: receives 1 if this is the primary monitor, 0 otherwise
+ */
+
+struct JuxResult jux_robot_screen_info(int32_t index,
+                                       int32_t *out_x,
+                                       int32_t *out_y,
+                                       int32_t *out_w,
+                                       int32_t *out_h,
+                                       double *out_scale,
+                                       int32_t *out_primary);
+
+/**
+ * Encodes raw RGBA pixel data as PNG in memory and returns the bytes.
+ *
+ * This avoids file I/O and is much faster for small images (e.g., magnifier
+ * frames). The caller must free the returned buffer via [`jux_robot_free_capture`].
+ *
+ * # Parameters
+ * - `data`: pointer to RGBA pixel data
+ * - `len`: byte length of the pixel data
+ * - `width`, `height`: image dimensions
+ * - `out_png`: receives a pointer to the PNG byte buffer
+ * - `out_png_len`: receives the byte length of the PNG buffer
+ */
+
+struct JuxResult jux_robot_encode_png(const uint8_t *data,
+                                      uintptr_t len,
+                                      int32_t width,
+                                      int32_t height,
+                                      uint8_t **out_png,
+                                      uintptr_t *out_png_len);
+
+/**
+ * Saves raw RGBA pixel data as a PNG file.
+ *
+ * # Parameters
+ * - `data`: pointer to RGBA pixel data
+ * - `len`: byte length of the pixel data
+ * - `width`, `height`: image dimensions
+ * - `path`: UTF-8 file path to save to
+ */
+
+struct JuxResult jux_robot_save_png(const uint8_t *data,
+                                    uintptr_t len,
+                                    int32_t width,
+                                    int32_t height,
+                                    const char *path);
+
+/**
+ * Saves raw RGBA pixel data as a JPEG file.
+ *
+ * # Parameters
+ * - `data`: pointer to RGBA pixel data
+ * - `len`: byte length of the pixel data
+ * - `width`, `height`: image dimensions
+ * - `path`: UTF-8 file path to save to
+ * - `quality`: JPEG quality (1–100)
+ */
+
+struct JuxResult jux_robot_save_jpeg(const uint8_t *data,
+                                     uintptr_t len,
+                                     int32_t width,
+                                     int32_t height,
+                                     const char *path,
+                                     uint8_t quality);
+
+/**
+ * Saves raw RGBA pixel data as a BMP file.
+ *
+ * # Parameters
+ * - `data`: pointer to RGBA pixel data
+ * - `len`: byte length of the pixel data
+ * - `width`, `height`: image dimensions
+ * - `path`: UTF-8 file path to save to
+ */
+
+struct JuxResult jux_robot_save_bmp(const uint8_t *data,
+                                    uintptr_t len,
+                                    int32_t width,
+                                    int32_t height,
+                                    const char *path);
+
+/**
+ * Sleeps for the specified number of milliseconds.
+ *
+ * This is a simple utility exposed via FFI so the Java side does not need
+ * `Thread.sleep` (which requires handling `InterruptedException`).
+ *
+ * # Parameters
+ * - `millis`: sleep duration in milliseconds
+ */
+ void jux_robot_delay(uint32_t millis);
+
+/**
  * Free a C string that was allocated by this crate.
  * Safe to call with null — no-op in that case.
  */

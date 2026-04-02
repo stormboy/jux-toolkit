@@ -17,8 +17,8 @@ module xss.it.jux.core {
     exports xss.it.jux.core.exception;
     exports xss.it.jux.core.i18n;
 
-    // Export mem to jux.ui only (handles are private)
-    exports com.xss.it.jux.core.mem to xss.it.jux.ui;
-    // Export NativeLibraryLoader to jux.ui only
-    exports com.xss.it.jux.core to xss.it.jux.ui;
+    // Export mem to jux.ui and jux.robot (handles are private)
+    exports com.xss.it.jux.core.mem to xss.it.jux.ui, xss.it.jux.robot;
+    // Export NativeLibraryLoader to jux.ui and jux.robot
+    exports com.xss.it.jux.core to xss.it.jux.ui, xss.it.jux.robot;
 }

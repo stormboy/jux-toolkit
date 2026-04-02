@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Robot Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a12;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        h1 { font-size: 18px; font-weight: 700; margin-bottom: 12px; color: #f97316; }
+        h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 8px; }
+        .card {
+            background: #111827;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .info-item {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .info-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; margin-bottom: 4px; }
+        .info-value { font-size: 16px; font-family: 'Cascadia Code', 'Fira Code', monospace; color: #fff; }
+        .color-preview {
+            width: 100%;
+            height: 60px;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            margin-bottom: 8px;
+            transition: background 0.15s;
+        }
+        .color-details {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            font-size: 11px;
+            font-family: monospace;
+        }
+        .color-details span { background: #0f172a; border-radius: 4px; padding: 4px 6px; text-align: center; }
+        .screenshot-area {
+            width: 100%;
+            min-height: 180px;
+            max-height: 300px;
+            background: #0f172a;
+            border: 1px dashed #334155;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .screenshot-area img {
+            max-width: 100%;
+            max-height: 300px;
+            image-rendering: auto;
+        }
+        .screenshot-placeholder { color: #475569; font-size: 13px; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn:hover { background: #334155; border-color: #475569; }
+        .btn-primary { background: #f97316; border-color: #f97316; color: #fff; }
+        .btn-primary:hover { background: #ea580c; }
+        .monitors-list { font-size: 12px; font-family: monospace; }
+        .monitors-list div { padding: 4px 0; border-bottom: 1px solid #1e293b; }
+        .log-area { max-height: 150px; overflow-y: auto; font-size: 11px; font-family: monospace; }
+        .log-area div { padding: 2px 0; color: #94a3b8; border-bottom: 1px solid #0f172a; }
+        .log-area .time { color: #64748b; }
+        .tracking-dot {
+            position: fixed;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #f97316;
+            pointer-events: none;
+            z-index: 9999;
+            box-shadow: 0 0 6px #f97316;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Robot Tool</h1>
+
+    <!-- Live Tracker -->
+    <div class="card">
+        <h2>Live Mouse Tracker</h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Position</div>
+                <div class="info-value" id="rt-pos">— , —</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Pixel Color</div>
+                <div class="info-value" id="rt-color">#000000</div>
+            </div>
+        </div>
+        <div style="margin-top:10px">
+            <div class="color-preview" id="rt-color-preview"></div>
+            <div class="color-details">
+                <span id="rt-r">R: 0</span>
+                <span id="rt-g">G: 0</span>
+                <span id="rt-b">B: 0</span>
+                <span id="rt-a">A: 0</span>
+            </div>
+        </div>
+        <div style="margin-top:10px">
+            <div class="btn-row">
+                <button class="btn btn-primary" id="rt-toggle-tracking">Start Tracking</button>
+                <button class="btn" id="rt-sample-once">Sample Once</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screenshot -->
+    <div class="card">
+        <h2>Screen Capture</h2>
+        <div class="btn-row">
+            <button class="btn btn-primary" id="rt-capture-full">Full Screen</button>
+            <button class="btn" id="rt-capture-region">Region (400x300)</button>
+            <button class="btn" id="rt-save-png">Save as PNG</button>
+            <button class="btn" id="rt-save-jpeg">Save as JPEG</button>
+        </div>
+        <div class="screenshot-area" id="rt-screenshot-area">
+            <span class="screenshot-placeholder">No capture yet — click a button above</span>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:#64748b" id="rt-capture-info"></div>
+    </div>
+
+    <!-- Monitors -->
+    <div class="card">
+        <h2>Connected Monitors</h2>
+        <div class="monitors-list" id="rt-monitors">Loading...</div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+        <h2>Log</h2>
+        <div class="log-area" id="rt-log"></div>
+    </div>
+
+    <div class="tracking-dot" id="rt-dot"></div>
+</body>
+</html>

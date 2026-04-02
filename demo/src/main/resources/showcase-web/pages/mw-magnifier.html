@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Magnifier</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #08080f;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #0f1019;
+            border-bottom: 1px solid #1e293b;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        .toolbar label { color: #94a3b8; }
+        .toolbar select {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+        }
+        .canvas-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: #050509;
+        }
+        #mag-img {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        /* Crosshair overlay — centered on the image */
+        .crosshair {
+            position: absolute;
+            pointer-events: none;
+            top: 0; left: 0; right: 0; bottom: 0;
+        }
+        .crosshair-h, .crosshair-v {
+            position: absolute;
+            background: rgba(249, 115, 22, 0.5);
+        }
+        .crosshair-h { height: 1px; left: 0; right: 0; top: 50%; }
+        .crosshair-v { width: 1px; top: 0; bottom: 0; left: 50%; }
+        .crosshair-dot {
+            position: absolute;
+            width: 5px; height: 5px;
+            border: 1px solid rgba(249, 115, 22, 0.9);
+            border-radius: 50%;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .info-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 12px;
+            background: #0f1019;
+            border-top: 1px solid #1e293b;
+            font-size: 11px;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            flex-shrink: 0;
+        }
+        .info-bar .swatch {
+            width: 14px; height: 14px;
+            border-radius: 3px;
+            border: 1px solid #334155;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .info-bar .label { color: #64748b; }
+        .info-bar .value { color: #f1f5f9; }
+        .quality-toggle {
+            display: flex;
+            gap: 2px;
+            background: #1e293b;
+            border-radius: 4px;
+            padding: 1px;
+        }
+        .quality-toggle button {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .quality-toggle button.active {
+            background: #334155;
+            color: #f1f5f9;
+        }
+    </style>
+</head>
+<body>
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <label>Zoom:</label>
+        <select id="mag-zoom">
+            <option value="2">2x</option>
+            <option value="4" selected>4x</option>
+            <option value="6">6x</option>
+            <option value="8">8x</option>
+            <option value="10">10x</option>
+        </select>
+        <label>Capture:</label>
+        <select id="mag-size">
+            <option value="40">40px</option>
+            <option value="60">60px</option>
+            <option value="80" selected>80px</option>
+            <option value="100">100px</option>
+            <option value="120">120px</option>
+        </select>
+        <label>FPS:</label>
+        <select id="mag-fps">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="30">30</option>
+        </select>
+        <label>Render:</label>
+        <div class="quality-toggle" id="mag-quality">
+            <button class="active" data-mode="pixelated">Pixel</button>
+            <button data-mode="auto">Smooth</button>
+        </div>
+        <span style="flex:1"></span>
+        <span id="mag-status" style="color:#64748b">Starting...</span>
+    </div>
+
+    <!-- Image display -->
+    <div class="canvas-wrap" id="mag-wrap">
+        <img id="mag-img" alt="magnifier"/>
+        <div class="crosshair">
+            <div class="crosshair-h"></div>
+            <div class="crosshair-v"></div>
+            <div class="crosshair-dot"></div>
+        </div>
+    </div>
+
+    <!-- Info Bar -->
+    <div class="info-bar">
+        <span><span class="label">Pos: </span><span class="value" id="mag-pos">-- , --</span></span>
+        <span><span class="swatch" id="mag-swatch"></span></span>
+        <span><span class="label">Color: </span><span class="value" id="mag-hex">#000000</span></span>
+        <span><span class="label">RGB: </span><span class="value" id="mag-rgb">0, 0, 0</span></span>
+    </div>
+
+    <script>
+        const img = document.getElementById('mag-img');
+        const posEl = document.getElementById('mag-pos');
+        const hexEl = document.getElementById('mag-hex');
+        const rgbEl = document.getElementById('mag-rgb');
+        const swatchEl = document.getElementById('mag-swatch');
+        const statusEl = document.getElementById('mag-status');
+
+        // Render a frame from PNG base64
+        window.__magFrame = function(pngBase64, posX, posY, hexColor, r, g, b) {
+            const zoom = parseInt(document.getElementById('mag-zoom').value) || 4;
+            img.src = 'data:image/png;base64,' + pngBase64;
+            img.style.width = (img.naturalWidth * zoom) + 'px';
+            img.style.height = (img.naturalHeight * zoom) + 'px';
+
+            posEl.textContent = posX + ' , ' + posY;
+            if (hexColor) {
+                hexEl.textContent = hexColor;
+                swatchEl.style.background = hexColor;
+                rgbEl.textContent = r + ', ' + g + ', ' + b;
+            }
+        };
+
+        // Once image loads, update its CSS size for zoom
+        img.addEventListener('load', function() {
+            const zoom = parseInt(document.getElementById('mag-zoom').value) || 4;
+            img.style.width = (img.naturalWidth * zoom) + 'px';
+            img.style.height = (img.naturalHeight * zoom) + 'px';
+        });
+
+        // Quality toggle (pixelated vs smooth)
+        document.getElementById('mag-quality').addEventListener('click', function(e) {
+            if (e.target.tagName !== 'BUTTON') return;
+            this.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            img.style.imageRendering = e.target.dataset.mode;
+        });
+
+        // Zoom change updates image display size immediately
+        document.getElementById('mag-zoom').addEventListener('change', function() {
+            if (img.naturalWidth > 0) {
+                const zoom = parseInt(this.value) || 4;
+                img.style.width = (img.naturalWidth * zoom) + 'px';
+                img.style.height = (img.naturalHeight * zoom) + 'px';
+            }
+        });
+    </script>
+</body>
+</html>

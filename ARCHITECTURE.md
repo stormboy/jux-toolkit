@@ -19,6 +19,7 @@
 8. [jux-dom — DOM API & Events](#8-jux-dom--dom-api--events)
 9. [jux-ui — Application Framework & Native Bridge](#9-jux-ui--application-framework--native-bridge)
 9.7. [Multi-Window Architecture](#97-multi-window-architecture)
+9.8. [jux-robot — Desktop Automation](#98-jux-robot--desktop-automation)
 10. [Native Code Organization](#10-native-code-organization)
 11. [Critical Architectural Constraints](#11-critical-architectural-constraints)
 12. [Memory Management](#12-memory-management)
@@ -100,6 +101,7 @@ jux-toolkit/                        Root project (group: xss.it)
 ├── jux-dom/                        DOM API — Document, Element hierarchy, events, Component system
 ├── jux-ui/                         UI framework — Application, Window, DevTools, native FFI bridge
 ├── jux-net/                        Network — request interception, proxying, response modification
+├── jux-robot/                      Robot — desktop automation (mouse, keyboard, screen capture) via Rust FFI
 ├── c-abi/                          ALL native code — Rust C ABI crate, compiled binaries, headers
 │   ├── Cargo.toml                  Rust crate definition
 │   ├── build.rs                    cbindgen → generates jux.h
@@ -114,7 +116,12 @@ jux-toolkit/                        Root project (group: xss.it)
 │   │   ├── event.rs
 │   │   ├── menu.rs
 │   │   ├── tray.rs
-│   │   └── strings.rs
+│   │   ├── strings.rs
+│   │   └── robot/              Robot automation module
+│   │       ├── mod.rs
+│   │       ├── mouse.rs
+│   │       ├── keyboard.rs
+│   │       └── screen.rs
 │   └── bin/                        Compiled platform-specific binaries
 │       ├── windows/x86_64/         jux.dll
 │       ├── macos/aarch64/          libjux.dylib
@@ -144,6 +151,11 @@ jux-ui                   ← ONLY module that calls native FFI directly
   ├─ jux-core (api)
   └─ jux-base (transitive via jux-core)
 
+jux-robot                ← desktop automation — calls native FFI directly
+  ↓
+  ├─ jux-core (api)
+  └─ jux-base (transitive via jux-core)
+
 jux-net                  ← network interception, uses jux-core
   ↓
   ├─ jux-core (api)
@@ -163,7 +175,7 @@ jux-base                 ← foundation, zero dependencies
   └─ (none)
 ```
 
-**Native access rule:** Only `jux-ui` calls native FFI directly. `jux-core` handles native library extraction/loading but does not call FFI functions. `jux-dom` and `jux-net` access native through `jux-ui`'s public API.
+**Native access rule:** `jux-ui` and `jux-robot` call native FFI directly. `jux-core` handles native library extraction/loading but does not call FFI functions. `jux-dom` and `jux-net` access native through `jux-ui`'s public API.
 
 ---
 
@@ -2500,6 +2512,76 @@ new Window() → initWebView() → loadHtml/loadUrl() → show() [blocks]
 
 ---
 
+## 9.8 jux-robot — Desktop Automation
+
+The `jux-robot` module provides programmatic desktop automation — mouse control, keyboard simulation, screen capture, pixel color sampling, and display enumeration — via Rust FFI. **No AWT or Swing classes are used.**
+
+### Public API (`xss.it.jux.robot`)
+
+| Type | Kind | Description |
+|---|---|---|
+| `Robot` | final class | Main entry point with factory `create()`; all operations as instance methods |
+| `MouseButton` | enum | `LEFT`, `RIGHT`, `MIDDLE` with native code mapping |
+| `KeyCode` | enum | ~123 platform-agnostic key codes (letters, digits, F-keys, modifiers, nav, numpad, media, system) |
+| `MousePosition` | record | `(int x, int y)` — cursor position in logical screen coordinates |
+| `ScreenInfo` | record | `(int index, int x, int y, int width, int height, double scaleFactor, boolean primary)` |
+| `Color` | record | `(int red, int green, int blue, int alpha)` with hex/ARGB/RGBA conversions |
+| `ScreenCapture` | final class | Screenshot data (RGBA pixels); `pixelAt()`, `subRegion()`, `toPngBytes()`, `saveAsPng/Jpeg/Bmp(Path)` |
+| `MouseCaptureBox` | final class | Live magnifier — continuously captures a region centered on the cursor at configurable FPS |
+| `MouseCaptureBox.Frame` | record | Single magnifier frame: capture, cursor position, center color; `toBase64Png()`, `saveAsPng/Jpeg/Bmp` |
+| `MouseCaptureBox.Builder` | class | Builder for `MouseCaptureBox`: `captureSize()`, `frameRate()` |
+
+### Private Implementation (`com.xss.it.jux.robot`)
+
+| Type | Description |
+|---|---|
+| `RobotNative` | Panama FFI downcall handles for all `jux_robot_*` native symbols |
+
+### Native FFI Contract (`c-abi/src/robot/`)
+
+**Rust crates used:** `enigo` (mouse/keyboard simulation), `xcap` (screen capture & monitor enumeration), `image` (PNG/JPEG/BMP encoding).
+
+| Function | Module | Description |
+|---|---|---|
+| `jux_robot_mouse_move` | mouse | Move cursor to absolute coordinates |
+| `jux_robot_mouse_move_smooth` | mouse | Smoothly animated cursor movement (ease-in-out) |
+| `jux_robot_mouse_click` | mouse | Click at current position |
+| `jux_robot_mouse_double_click` | mouse | Double-click |
+| `jux_robot_mouse_press/release` | mouse | Button down/up |
+| `jux_robot_mouse_scroll` | mouse | Horizontal + vertical scrolling |
+| `jux_robot_mouse_drag` | mouse | Drag from point A to point B |
+| `jux_robot_mouse_position` | mouse | Query current cursor position |
+| `jux_robot_key_press/release/type` | keyboard | Key down, up, or press+release |
+| `jux_robot_type_text` | keyboard | Type a Unicode text string |
+| `jux_robot_capture_screen` | screen | Full-screen capture (by monitor index) |
+| `jux_robot_capture_region` | screen | Rectangular region capture |
+| `jux_robot_free_capture` | screen | Free a capture buffer |
+| `jux_robot_pixel_color` | screen | Sample a single pixel's RGBA color |
+| `jux_robot_screen_count/info` | screen | Monitor enumeration |
+| `jux_robot_encode_png` | screen | Encode RGBA data to PNG in memory (no file I/O) |
+| `jux_robot_save_png/jpeg/bmp` | screen | Save RGBA data to image file |
+| `jux_robot_delay` | screen | Sleep for N milliseconds |
+
+### Memory Model
+
+Screen capture data is **value-copied** to a Java `byte[]` immediately, and the native buffer is freed via `jux_robot_free_capture`. No `Pointer`/`PointerRegistry`/`Destructor` is needed — captures are pure value types.
+
+### MouseCaptureBox (Live Magnifier)
+
+`MouseCaptureBox` provides a high-level API for continuous screen capture centered on the cursor. Built on top of `Robot.captureRegion()` and `ScreenCapture.toPngBytes()`, it runs a capture loop on a virtual thread and delivers `Frame` records to a callback. Frames can be exported as base64 PNG (`toBase64Png()`) for high-quality display in webviews, or saved directly to files.
+
+### Threading
+
+Robot methods may be called from any thread. The Rust side uses a global `Mutex<Enigo>` to serialize access to the underlying input simulation library. `MouseCaptureBox` runs its capture loop on a dedicated virtual thread; the callback is invoked on that thread.
+
+### Coordinate Systems
+
+- **Mouse coordinates:** logical (unscaled) screen pixels, virtual desktop coordinate system. Negative values are valid on multi-monitor setups.
+- **Screen capture dimensions:** physical pixels. Use `ScreenInfo.scaleFactor()` to convert between logical and physical.
+- **KeyCode:** represents physical key positions, not characters. Use `Robot.typeText(String)` for character/text input with proper keyboard layout handling.
+
+---
+
 ## 10. Native Code Organization
 
 **All native code — Rust sources, C headers, compiled binaries — lives in the `c-abi/` directory at project root.**
@@ -2524,7 +2606,12 @@ c-abi/
 │   ├── tray.rs                       jux_tray_* · jux_tray_destroy
 │   ├── plugin.rs                     jux_plugin_*
 │   ├── asset.rs                      jux_asset_*
-│   └── strings.rs                    jux_free_string
+│   ├── strings.rs                    jux_free_string
+│   └── robot/                        Desktop automation module
+│       ├── mod.rs                    Module root, global Enigo mutex
+│       ├── mouse.rs                  jux_robot_mouse_* (move, click, drag, scroll, position)
+│       ├── keyboard.rs               jux_robot_key_* · jux_robot_type_text
+│       └── screen.rs                 jux_robot_capture_* · jux_robot_pixel_color · jux_robot_save_*
 └── bin/                              Compiled platform-specific binaries
     ├── windows/x86_64/jux.dll
     ├── macos/aarch64/libjux.dylib
@@ -3544,6 +3631,15 @@ module xss.it.jux.net {
 
     // Qualified export — network implementation shared with jux-ui
     exports com.xss.it.jux.net to xss.it.jux.ui;
+}
+
+// jux-robot
+module xss.it.jux.robot {
+    requires transitive xss.it.jux.core;
+
+    exports xss.it.jux.robot;
+
+    // com.xss.it.jux.robot — NOT exported (RobotNative FFI bindings — sealed)
 }
 
 // jux-ui
