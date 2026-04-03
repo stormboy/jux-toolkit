@@ -661,6 +661,56 @@ pub unsafe extern "C" fn jux_window_is_focused(win: *mut c_void) -> bool {
     (&*(win as *const JuxWindow)).window.is_focused()
 }
 
+/// Release focus from the window.
+///
+/// On Windows this sets the foreground window to the desktop, effectively
+/// unfocusing the calling window. On Linux/X11 this lowers the window in
+/// the stacking order. On macOS and Wayland this is currently a no-op.
+///
+/// # Safety
+/// `win` must be a valid pointer to a `JuxWindow` or null.
+#[no_mangle]
+pub unsafe extern "C" fn jux_window_release_focus(
+    win: *mut c_void,
+) -> JuxResult {
+    ffi_try!({
+        if win.is_null() {
+            return Err("null".to_string());
+        }
+        let _win = &*(win as *const JuxWindow);
+
+        #[cfg(target_os = "windows")]
+        {
+            // Set the foreground window to the desktop, which effectively
+            // removes keyboard focus from our window without minimizing it.
+            let desktop = windows_sys::Win32::UI::WindowsAndMessaging::GetDesktopWindow();
+            windows_sys::Win32::UI::WindowsAndMessaging::SetForegroundWindow(desktop);
+        }
+
+        #[cfg(target_os = "linux")]
+        {
+            // On X11, lower the window in the stacking order to release
+            // focus. Wayland compositors do not allow client-side unfocus.
+            use tao::platform::unix::WindowExtUnix;
+            if let Some(xlib_window) = _win.window.xlib_window() {
+                if let Some(display) = _win.window.xlib_display() {
+                    x11_dl::xlib::Xlib::open()
+                        .ok()
+                        .map(|xlib| (xlib.XLowerWindow)(display as _, xlib_window));
+                }
+            }
+        }
+
+        #[cfg(target_os = "macos")]
+        {
+            // No objc runtime crate available — no-op for now.
+            // A future implementation could call [NSWindow resignKeyWindow].
+        }
+
+        Ok(())
+    })
+}
+
 /// Set the window opacity (0.0 = fully transparent, 1.0 = fully opaque).
 /// Note: on some platforms this may be a no-op.
 #[no_mangle]

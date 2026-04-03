@@ -1259,6 +1259,18 @@ struct JuxResult jux_webview_send_key_event(void *wv,
  bool jux_window_is_focused(void *win);
 
 /**
+ * Release focus from the window.
+ *
+ * On Windows this sets the foreground window to the desktop, effectively
+ * unfocusing the calling window. On Linux/X11 this lowers the window in
+ * the stacking order. On macOS and Wayland this is currently a no-op.
+ *
+ * # Safety
+ * `win` must be a valid pointer to a `JuxWindow` or null.
+ */
+ struct JuxResult jux_window_release_focus(void *win);
+
+/**
  * Set the window opacity (0.0 = fully transparent, 1.0 = fully opaque).
  * Note: on some platforms this may be a no-op.
  */

@@ -731,8 +731,7 @@ public class RobotPage extends JuxComponent {
 
     /**
      * Displays monitor info in the main page's monitors card.
-     */
-    /**
+     *
      * Shows the capture preview panel with the given screenshot as a PNG data URL.
      */
     private void showCapturePreview(Document document, ScreenCapture capture, String label) {

@@ -149,6 +149,7 @@ public final class JuxLib {
     private static MethodHandle h_chrome_update_max_btn;
     private static MethodHandle h_chrome_set_snap_cursor;
     private static MethodHandle h_window_request_focus;
+    private static MethodHandle h_window_release_focus;
     private static MethodHandle h_window_set_owner;
     private static MethodHandle h_window_set_enabled;
     private static MethodHandle h_window_center_on_owner;
@@ -299,6 +300,8 @@ public final class JuxLib {
         h_chrome_set_snap_cursor = downcall("jux_chrome_set_snap_cursor",
             FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT));
         h_window_request_focus = downcall("jux_window_request_focus",
+            FunctionDescriptor.of(RESULT_LAYOUT, ValueLayout.ADDRESS));
+        h_window_release_focus = downcall("jux_window_release_focus",
             FunctionDescriptor.of(RESULT_LAYOUT, ValueLayout.ADDRESS));
         h_window_set_owner = downcall("jux_window_set_owner",
             FunctionDescriptor.of(RESULT_LAYOUT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
@@ -1052,6 +1055,24 @@ public final class JuxLib {
             MemorySegment result = (MemorySegment) h_window_request_focus.invokeExact(
                 (SegmentAllocator) arena, win);
             checkResult(result, "jux_window_request_focus");
+        } catch (RuntimeException e) { throw e; }
+        catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    /**
+     * Releases focus from the window.
+     *
+     * <p>On Windows this sets the foreground window to the desktop. On Linux/X11
+     * this lowers the window in the stacking order. On macOS and Wayland this
+     * is currently a no-op.</p>
+     *
+     * @param win the window handle
+     */
+    public static void jux_window_release_focus(MemorySegment win) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment result = (MemorySegment) h_window_release_focus.invokeExact(
+                (SegmentAllocator) arena, win);
+            checkResult(result, "jux_window_release_focus");
         } catch (RuntimeException e) { throw e; }
         catch (Throwable t) { throw new RuntimeException(t); }
     }

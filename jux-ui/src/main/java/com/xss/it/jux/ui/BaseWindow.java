@@ -1754,6 +1754,19 @@ public abstract class BaseWindow implements AutoCloseable {
     }
 
     /**
+     * Releases focus from this window.
+     *
+     * <p>On Windows this sets the foreground window to the desktop, effectively
+     * removing keyboard focus from the window without minimizing it.
+     * On Linux/X11 this lowers the window in the stacking order.
+     * On macOS and Wayland this is currently a no-op.</p>
+     */
+    public void releaseFocus() {
+        ensureAlive();
+        JuxLib.jux_window_release_focus(windowHandle.segment());
+    }
+
+    /**
      * Centers the window on its current monitor.
      */
     public void center() {
