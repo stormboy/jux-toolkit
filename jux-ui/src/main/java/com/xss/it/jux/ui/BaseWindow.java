@@ -713,6 +713,19 @@ public abstract class BaseWindow implements AutoCloseable {
         devToolsEnabled.setValue(enableDevTools);
         // Register webview→window mapping for per-window IPC routing
         WebViewRegistry.register(webViewHandle.ptr(), windowHandle.ptr());
+        initDocumentIfReady();
+    }
+
+    /**
+     * Adds the page bridges ({@link #initDocument()}) to a webview created after this window's Ready event. Ready
+     * (tag 0) runs {@code initDocument()}, and for the primary window it fires once, when the event loop starts: a
+     * webview created after that, for example once the app has loaded its services in the background, would
+     * otherwise never get {@code __jux.on} or {@code _dispatchMessage}, so {@link #send} would reach no listener.
+     */
+    private void initDocumentIfReady() {
+        if (eventLoopRunning) {
+            initDocument();
+        }
     }
 
     // ── Title ───────────────────────────────────────────────────
@@ -1588,6 +1601,7 @@ public abstract class BaseWindow implements AutoCloseable {
                 webViewHandle = WebViewHandle.fromSegment(wvSegment);
                 // Register webview→window mapping for per-window IPC routing
                 WebViewRegistry.register(webViewHandle.ptr(), windowHandle.ptr());
+                initDocumentIfReady();
             } else {
                 JuxLib.jux_webview_load_url(webViewHandle.segment(), url);
             }
