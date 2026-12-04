@@ -264,7 +264,7 @@ public class Window extends BaseWindow {
     private void setupWindowListeners() {
         // windowState drives native state when set programmatically.
         windowState.addListener((obs, oldState, newState) -> {
-            if (updatingFromNative || !isAlive() || newState == null) {
+            if (isUpdatingFromNative() || !isAlive() || newState == null) {
                 return;
             }
             if (!eventLoopRunning) {
@@ -717,39 +717,27 @@ public class Window extends BaseWindow {
     protected void onNativeEvent(int eventTag, String payload) {
         switch (eventTag) {
             case 13 -> { // Maximized
-                updatingFromNative = true;
-                try {
+                fromNative(() -> {
                     windowState.setValue(WindowState.MAXIMIZED);
-                } finally {
-                    updatingFromNative = false;
-                }
+                });
                 fireEvent(new WindowEvent(WindowEvent.MAXIMIZED));
             }
             case 14 -> { // Minimized
-                updatingFromNative = true;
-                try {
+                fromNative(() -> {
                     windowState.setValue(WindowState.ICONIFIED);
-                } finally {
-                    updatingFromNative = false;
-                }
+                });
                 fireEvent(new WindowEvent(WindowEvent.MINIMIZED));
             }
             case 15 -> { // Restored
-                updatingFromNative = true;
-                try {
+                fromNative(() -> {
                     windowState.setValue(WindowState.NORMAL);
-                } finally {
-                    updatingFromNative = false;
-                }
+                });
                 fireEvent(new WindowEvent(WindowEvent.RESTORED));
             }
             case 16 -> { // Fullscreen
-                updatingFromNative = true;
-                try {
+                fromNative(() -> {
                     windowState.setValue(WindowState.FULL_SCREEN);
-                } finally {
-                    updatingFromNative = false;
-                }
+                });
                 fireEvent(new WindowEvent(WindowEvent.FULLSCREEN));
             }
             default -> {

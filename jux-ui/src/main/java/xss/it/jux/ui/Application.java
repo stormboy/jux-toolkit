@@ -699,10 +699,6 @@ public abstract class Application<W extends Window> {
     }
     // ── Native Event Callback ────────────────────────────────────
 
-    /** Shared virtual thread executor for native event callbacks. */
-    private static final java.util.concurrent.ExecutorService EVENT_EXECUTOR =
-            java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
-
     /**
      * Native run-event callback invoked by the event loop for each native
      * window event. Routes the event to the correct window via
@@ -728,9 +724,9 @@ public abstract class Application<W extends Window> {
             payload = NativeArena.copyString(payloadSeg);
         }
 
-        // Dispatch to a virtual thread so we never block the native event loop.
-        final String eventPayload = payload;
-        EVENT_EXECUTOR.execute(() -> window.fireNativeEvent(eventTag, eventPayload));
+        // Hand it to the window's own queue, which runs its events in order on a virtual thread, so the native
+        // event loop is never blocked.
+        window.queueNativeEvent(eventTag, payload);
     }
 
     /**

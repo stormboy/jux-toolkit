@@ -342,7 +342,34 @@ public abstract class BaseWindow implements AutoCloseable {
      * skip calling native setters because the change originated from
      * a native event (resize, move, etc.).
      */
-    protected volatile boolean updatingFromNative = false;
+    private final ThreadLocal<Boolean> updatingFromNative = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Whether the current thread is applying a change that came from a native event, so property listeners must
+     * not send it back to the native window.
+     *
+     * <p>Per thread: native events are handled on several threads at once (each on its own virtual thread), so a
+     * single flag shared by them was cleared by one event while another was still setting properties. The
+     * listeners then sent that event's remaining values back to the native window, which made a window being
+     * resized with the mouse jump to the wrong size and back.</p>
+     */
+    protected boolean isUpdatingFromNative() {
+        return updatingFromNative.get();
+    }
+
+    /**
+     * Runs a property update that came from a native event: listeners on this thread see
+     * {@link #isUpdatingFromNative()} and do not call native setters.
+     */
+    protected void fromNative(Runnable update) {
+        boolean outer = updatingFromNative.get();
+        updatingFromNative.set(true);
+        try {
+            update.run();
+        } finally {
+            updatingFromNative.set(outer);
+        }
+    }
 
     // ── Construction ────────────────────────────────────────────
 
@@ -492,7 +519,7 @@ public abstract class BaseWindow implements AutoCloseable {
 
         width.addListener((obs, oldVal, newVal) -> {
             WindowHandle h = windowHandle;
-            if (!updatingFromNative && h != null && newVal != null) {
+            if (!isUpdatingFromNative() && h != null && newVal != null) {
                 double w = newVal.doubleValue();
                 if (Double.isNaN(w) || Double.isInfinite(w) || w < 0) return;
                 MemorySegment seg = h.trySegment();
@@ -504,7 +531,7 @@ public abstract class BaseWindow implements AutoCloseable {
 
         height.addListener((obs, oldVal, newVal) -> {
             WindowHandle h = windowHandle;
-            if (!updatingFromNative && h != null && newVal != null) {
+            if (!isUpdatingFromNative() && h != null && newVal != null) {
                 double hVal = newVal.doubleValue();
                 if (Double.isNaN(hVal) || Double.isInfinite(hVal) || hVal < 0) return;
                 MemorySegment seg = h.trySegment();
@@ -516,7 +543,7 @@ public abstract class BaseWindow implements AutoCloseable {
 
         x.addListener((obs, oldVal, newVal) -> {
             WindowHandle h = windowHandle;
-            if (!updatingFromNative && h != null && newVal != null) {
+            if (!isUpdatingFromNative() && h != null && newVal != null) {
                 double xVal = newVal.doubleValue();
                 if (Double.isNaN(xVal) || Double.isInfinite(xVal)) return;
                 MemorySegment seg = h.trySegment();
@@ -528,7 +555,7 @@ public abstract class BaseWindow implements AutoCloseable {
 
         y.addListener((obs, oldVal, newVal) -> {
             WindowHandle h = windowHandle;
-            if (!updatingFromNative && h != null && newVal != null) {
+            if (!isUpdatingFromNative() && h != null && newVal != null) {
                 double yVal = newVal.doubleValue();
                 if (Double.isNaN(yVal) || Double.isInfinite(yVal)) return;
                 MemorySegment seg = h.trySegment();
@@ -611,7 +638,7 @@ public abstract class BaseWindow implements AutoCloseable {
         });
 
         visible.addListener((obs, oldVal, newVal) -> {
-            if (updatingFromNative) return;
+            if (isUpdatingFromNative()) return;
             WindowHandle h = windowHandle;
             if (h != null && h.isAlive() && newVal != null) {
                 onVisibilityChanged(newVal);
@@ -644,8 +671,7 @@ public abstract class BaseWindow implements AutoCloseable {
             fireEvent(showingEvent);
             if (showingEvent.isConsumed()) {
                 // Cancel: revert the property without triggering a re-entry
-                updatingFromNative = true;
-                try { this.visible.setValue(false); } finally { updatingFromNative = false; }
+                fromNative(() -> this.visible.setValue(false));
                 return;
             }
             if (!windowHandle.isAlive()) return; // re-check after events
@@ -657,8 +683,7 @@ public abstract class BaseWindow implements AutoCloseable {
             fireEvent(hidingEvent);
             if (hidingEvent.isConsumed()) {
                 // Cancel: revert the property without triggering a re-entry
-                updatingFromNative = true;
-                try { this.visible.setValue(true); } finally { updatingFromNative = false; }
+                fromNative(() -> this.visible.setValue(true));
                 return;
             }
             if (!windowHandle.isAlive()) return; // re-check after events
@@ -1995,6 +2020,21 @@ public abstract class BaseWindow implements AutoCloseable {
 
     // ── Native Event Bridge ─────────────────────────────────────
 
+    /** This window's native events, run in the order they arrived. */
+    private final NativeEventQueue nativeEvents = new NativeEventQueue("jux-window-events");
+
+    /**
+     * Queues a native event for {@link #fireNativeEvent(int, String)} without blocking the caller (the native event
+     * loop). This window's events run one at a time, in the order they were queued, so a later Resized never
+     * overtakes an earlier one.
+     *
+     * @param eventTag the native event tag
+     * @param payload  the event payload string, or {@code null}
+     */
+    public void queueNativeEvent(int eventTag, String payload) {
+        nativeEvents.submit(() -> fireNativeEvent(eventTag, payload));
+    }
+
     /**
      * Called by the event loop callback when a native event arrives.
      * Maps native event tags to {@link WindowEvent} types and updates
@@ -2034,13 +2074,10 @@ public abstract class BaseWindow implements AutoCloseable {
                         try {
                             double w = Double.parseDouble(parts[0].trim());
                             double h = Double.parseDouble(parts[1].trim());
-                            updatingFromNative = true;
-                            try {
+                            fromNative(() -> {
                                 width.set(w);
                                 height.set(h);
-                            } finally {
-                                updatingFromNative = false;
-                            }
+                            });
                         } catch (NumberFormatException ignored) {}
                     }
                 }
@@ -2059,13 +2096,10 @@ public abstract class BaseWindow implements AutoCloseable {
                         try {
                             double nx = Double.parseDouble(parts[0].trim());
                             double ny = Double.parseDouble(parts[1].trim());
-                            updatingFromNative = true;
-                            try {
+                            fromNative(() -> {
                                 x.set(nx);
                                 y.set(ny);
-                            } finally {
-                                updatingFromNative = false;
-                            }
+                            });
                         } catch (NumberFormatException ignored) {}
                     }
                 }
