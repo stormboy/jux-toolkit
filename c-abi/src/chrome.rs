@@ -799,7 +799,275 @@ mod win32 {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+pub(crate) mod gtk_chrome {
+    //! Custom chrome for GTK (Linux/BSD).
+    //!
+    //! There is no WM_NCHITTEST equivalent on GTK, and the WebKitGTK widget
+    //! consumes all pointer events before they reach the toplevel window.
+    //! Instead, `button-press-event` / `motion-notify-event` handlers are
+    //! connected on the webview widget itself. User handlers run before
+    //! WebKit's class handler, so they can claim presses on:
+    //! - **resize edges** of undecorated, resizable windows (tao's own edge
+    //!   handling lives on the toplevel and never sees these events), and
+    //! - **caption** regions reported by the Java hit-test callback, which
+    //!   start a window move (double-click toggles maximize, right-click
+    //!   opens the window-manager menu).
+    //!
+    //! All other events, including those on HTML min/max/close buttons,
+    //! propagate to the page unchanged.
+
+    use std::cell::Cell;
+    use std::collections::HashMap;
+    use std::ffi::c_void;
+    use std::rc::Rc;
+    use std::sync::Mutex;
+
+    use gtk::gdk;
+    use gtk::glib::Propagation;
+    use gtk::prelude::*;
+    use once_cell::sync::Lazy;
+    use tao::window::WindowId;
+
+    use crate::window::JuxWindow;
+    use crate::{ffi_try, JuxHitTestCallback, JuxResult};
+
+    const HTCAPTION: i32 = 2;
+    /// Resize border width in logical pixels (matches tao's default).
+    const RESIZE_BORDER: f64 = 5.0;
+
+    #[derive(Clone, Copy)]
+    struct HitTest {
+        cb: JuxHitTestCallback,
+        ctx: *mut c_void,
+    }
+
+    // The ctx pointer is opaque and only handed back to the callback.
+    unsafe impl Send for HitTest {}
+
+    static HIT_TESTS: Lazy<Mutex<HashMap<WindowId, HitTest>>> =
+        Lazy::new(|| Mutex::new(HashMap::new()));
+
+    /// Fallback callback set via `jux_set_hit_test_callback`.
+    static GLOBAL_HIT_TEST: Mutex<Option<HitTest>> = Mutex::new(None);
+
+    fn hit_test_for(id: WindowId) -> Option<HitTest> {
+        HIT_TESTS
+            .lock()
+            .ok()
+            .and_then(|m| m.get(&id).copied())
+            .or_else(|| GLOBAL_HIT_TEST.lock().ok().and_then(|g| *g))
+    }
+
+    /// Returns the GDK edge under (x, y) in toplevel coordinates, if the
+    /// window can currently be resized from its edges.
+    fn resize_edge(win: &gtk::Window, x: f64, y: f64) -> Option<gdk::WindowEdge> {
+        if win.is_decorated() || !win.is_resizable() || win.is_maximized() {
+            return None;
+        }
+        if let Some(gdk_win) = win.window() {
+            if gdk_win.state().contains(gdk::WindowState::FULLSCREEN) {
+                return None;
+            }
+        }
+        let (w, h) = (win.allocated_width() as f64, win.allocated_height() as f64);
+        let left = x < RESIZE_BORDER;
+        let right = x >= w - RESIZE_BORDER;
+        let top = y < RESIZE_BORDER;
+        let bottom = y >= h - RESIZE_BORDER;
+        match (left, right, top, bottom) {
+            (true, _, true, _) => Some(gdk::WindowEdge::NorthWest),
+            (_, true, true, _) => Some(gdk::WindowEdge::NorthEast),
+            (true, _, _, true) => Some(gdk::WindowEdge::SouthWest),
+            (_, true, _, true) => Some(gdk::WindowEdge::SouthEast),
+            (true, ..) => Some(gdk::WindowEdge::West),
+            (_, true, ..) => Some(gdk::WindowEdge::East),
+            (_, _, true, _) => Some(gdk::WindowEdge::North),
+            (_, _, _, true) => Some(gdk::WindowEdge::South),
+            _ => None,
+        }
+    }
+
+    fn edge_cursor_name(edge: gdk::WindowEdge) -> &'static str {
+        match edge {
+            gdk::WindowEdge::NorthWest => "nw-resize",
+            gdk::WindowEdge::NorthEast => "ne-resize",
+            gdk::WindowEdge::SouthWest => "sw-resize",
+            gdk::WindowEdge::SouthEast => "se-resize",
+            gdk::WindowEdge::West => "w-resize",
+            gdk::WindowEdge::East => "e-resize",
+            gdk::WindowEdge::North => "n-resize",
+            _ => "s-resize",
+        }
+    }
+
+    /// Translate webview-relative coordinates to toplevel coordinates.
+    fn to_toplevel(widget: &gtk::Widget, win: &gtk::Window, x: f64, y: f64) -> (f64, f64) {
+        widget
+            .translate_coordinates(win, x as i32, y as i32)
+            .map(|(tx, ty)| (tx as f64, ty as f64))
+            .unwrap_or((x, y))
+    }
+
+    /// Connect the chrome event handlers to a freshly built webview.
+    /// Must be called on the GTK thread.
+    pub(crate) fn attach(webview: &wry::WebView, window: &tao::window::Window) {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewExtUnix;
+
+        let widget: gtk::Widget = webview.webview().upcast();
+        let toplevel: gtk::Window = window.gtk_window().clone().upcast();
+        let window_id = window.id();
+
+        // Track whether we overrode WebKit's cursor so it can be restored.
+        let cursor_overridden = Rc::new(Cell::new(false));
+
+        {
+            let toplevel = toplevel.clone();
+            let cursor_overridden = Rc::clone(&cursor_overridden);
+            widget.connect_motion_notify_event(move |widget, event| {
+                let (x, y) = event.position();
+                let (tx, ty) = to_toplevel(widget, &toplevel, x, y);
+                match resize_edge(&toplevel, tx, ty) {
+                    Some(edge) => {
+                        if let Some(gdk_win) = widget.window() {
+                            let cursor = gdk::Cursor::from_name(
+                                &widget.display(), edge_cursor_name(edge));
+                            gdk_win.set_cursor(cursor.as_ref());
+                        }
+                        cursor_overridden.set(true);
+                        // Stop so WebKit doesn't immediately reset the cursor.
+                        Propagation::Stop
+                    }
+                    None => {
+                        if cursor_overridden.replace(false) {
+                            if let Some(gdk_win) = widget.window() {
+                                gdk_win.set_cursor(None);
+                            }
+                        }
+                        Propagation::Proceed
+                    }
+                }
+            });
+        }
+
+        widget.connect_button_press_event(move |widget, event| {
+            let (x, y) = event.position();
+            let (root_x, root_y) = event.root();
+            let button = event.button();
+
+            // Resize edges take priority over everything else.
+            if button == 1 && event.event_type() == gdk::EventType::ButtonPress {
+                let (tx, ty) = to_toplevel(widget, &toplevel, x, y);
+                if let Some(edge) = resize_edge(&toplevel, tx, ty) {
+                    toplevel.begin_resize_drag(
+                        edge, button as i32, root_x as i32, root_y as i32, event.time());
+                    return Propagation::Stop;
+                }
+            }
+
+            let Some(ht) = hit_test_for(window_id) else {
+                return Propagation::Proceed;
+            };
+            // Webview coordinates are logical and match DOM client coords.
+            let hit = unsafe { (ht.cb)(x as i32, y as i32, false, ht.ctx) };
+            if hit != HTCAPTION {
+                return Propagation::Proceed;
+            }
+
+            match (button, event.event_type()) {
+                (1, gdk::EventType::DoubleButtonPress) => {
+                    if toplevel.is_maximized() {
+                        toplevel.unmaximize();
+                    } else {
+                        toplevel.maximize();
+                    }
+                }
+                (1, gdk::EventType::ButtonPress) => {
+                    toplevel.begin_move_drag(
+                        button as i32, root_x as i32, root_y as i32, event.time());
+                }
+                (3, gdk::EventType::ButtonPress) => {
+                    if let Some(gdk_win) = toplevel.window() {
+                        let mut ev: gdk::Event = (**event).clone();
+                        gdk_win.show_window_menu(&mut ev);
+                    }
+                }
+                _ => {}
+            }
+            Propagation::Stop
+        });
+    }
+
+    /// Install custom chrome: remove native decorations and register the
+    /// Java hit-test callback for this window.
+    #[no_mangle]
+    pub unsafe extern "C" fn jux_window_install_custom_chrome(
+        win: *mut c_void,
+        hit_test_callback: JuxHitTestCallback,
+        ctx: *mut c_void,
+    ) -> JuxResult {
+        ffi_try!({
+            if win.is_null() {
+                return Err("null window handle".to_string());
+            }
+            let win = &*(win as *const JuxWindow);
+            // tao forwards this to the GTK thread, so it is safe from any thread.
+            win.window.set_decorations(false);
+            HIT_TESTS
+                .lock()
+                .map_err(|_| "hit-test registry poisoned".to_string())?
+                .insert(win.window.id(), HitTest { cb: hit_test_callback, ctx });
+            Ok(())
+        })
+    }
+
+    /// Forget the hit-test callback for a window (called on window destroy).
+    pub(crate) fn remove(id: WindowId) {
+        if let Ok(mut m) = HIT_TESTS.lock() {
+            m.remove(&id);
+        }
+    }
+
+    // Snap layouts are a Windows 11 feature — nothing to do on GTK.
+    #[no_mangle]
+    pub unsafe extern "C" fn jux_chrome_create_overlay() {}
+
+    #[no_mangle]
+    pub unsafe extern "C" fn jux_chrome_update_max_btn(_x: i32, _y: i32, _w: i32, _h: i32) {}
+
+    #[no_mangle]
+    pub unsafe extern "C" fn jux_chrome_set_snap_cursor(_cursor_id: i32) {}
+
+    #[no_mangle]
+    pub unsafe extern "C" fn jux_set_hit_test_callback(
+        callback: JuxHitTestCallback,
+        ctx: *mut c_void,
+    ) {
+        if let Ok(mut g) = GLOBAL_HIT_TEST.lock() {
+            *g = Some(HitTest { cb: callback, ctx });
+        }
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn jux_window_request_focus(win: *mut c_void) -> JuxResult {
+        ffi_try!({
+            if win.is_null() {
+                return Err("null window".to_string());
+            }
+            let win = &*(win as *const JuxWindow);
+            win.window.set_focus();
+            Ok(())
+        })
+    }
+}
+
+#[cfg(not(any(
+    target_os = "windows",
+    target_os = "linux",
+    target_os = "freebsd",
+    target_os = "openbsd"
+)))]
 mod fallback {
     use std::ffi::c_void;
     use crate::{JuxHitTestCallback, JuxResult};
@@ -820,8 +1088,18 @@ mod fallback {
         _cb: JuxHitTestCallback, _ctx: *mut c_void) {}
 
     #[no_mangle]
-    pub unsafe extern "C" fn jux_window_request_focus(_win: *mut c_void) -> JuxResult {
-        JuxResult::ok()
+    pub unsafe extern "C" fn jux_chrome_set_snap_cursor(_cursor_id: i32) {}
+
+    #[no_mangle]
+    pub unsafe extern "C" fn jux_window_request_focus(win: *mut c_void) -> JuxResult {
+        crate::ffi_try!({
+            if win.is_null() {
+                return Err("null window".to_string());
+            }
+            let win = &*(win as *const crate::window::JuxWindow);
+            win.window.set_focus();
+            Ok(())
+        })
     }
 }
 

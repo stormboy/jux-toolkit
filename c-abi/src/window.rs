@@ -19,9 +19,12 @@
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::sync::{Arc, Condvar};
 
-use tao::dpi::{LogicalPosition, LogicalSize};
+use tao::dpi::{LogicalPosition, LogicalSize, PhysicalSize};
+#[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))]
 use tao::event::{Event, WindowEvent as TaoWindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+#[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))]
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::event_loop::EventLoopProxy;
 use tao::window::{Window, WindowBuilder};
 
 use crate::app::{JuxApp, SendPtr, UserEvent};
@@ -59,6 +62,8 @@ pub unsafe extern "C" fn jux_window_create(
             .with_visible(false)
             .build(event_loop)
             .map_err(|e| format!("Failed to create window: {e}"))?;
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+        fix_wayland_titlebar_input(&window);
 
         #[cfg(target_os = "windows")]
         {
@@ -77,9 +82,155 @@ pub unsafe extern "C" fn jux_window_create(
         let raw = Box::into_raw(Box::new(handle));
         let win_ref = &*raw;
         crate::app::register_window(win_ref.window.id(), raw as *mut c_void);
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+        report_content_size(&win_ref.window, raw as u64);
         *out = raw as *mut c_void;
         Ok(())
     })
+}
+
+/// Secondary windows on GTK platforms.
+///
+/// Instead of a dedicated thread + event loop (as on Windows), the window is
+/// built on the primary GTK event loop. Its `own_proxy` is the primary loop's
+/// proxy, so the existing per-window routing (CreateWebView, EvalJs,
+/// CloseWindow, ...) keeps working unchanged.
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+pub(crate) mod gtk_secondary {
+    use super::*;
+    use std::cell::Cell;
+    use tao::event_loop::EventLoopWindowTarget;
+
+    thread_local! {
+        /// The primary loop's window target, recorded on the GTK thread once
+        /// the loop is running. Valid until the loop exits.
+        static TARGET: Cell<*const EventLoopWindowTarget<UserEvent>> =
+            const { Cell::new(std::ptr::null()) };
+    }
+
+    /// Record the running loop's window target (called from the main loop).
+    pub(crate) fn set_target(target: &EventLoopWindowTarget<UserEvent>) {
+        TARGET.with(|t| t.set(target as *const _));
+    }
+
+    /// Forget the window target (called when the main loop exits).
+    pub(crate) fn clear_target() {
+        TARGET.with(|t| t.set(std::ptr::null()));
+    }
+
+    /// Build a hidden secondary window. Must run on the GTK thread.
+    pub(crate) unsafe fn build(target: &EventLoopWindowTarget<UserEvent>) -> *mut c_void {
+        let proxy = match crate::app::PROXY.lock().unwrap().as_ref() {
+            Some(p) => p.0.clone(),
+            None => return std::ptr::null_mut(),
+        };
+        let window = match WindowBuilder::new().with_visible(false).build(target) {
+            Ok(w) => w,
+            Err(e) => {
+                eprintln!("[JUX] Failed to create secondary window: {e}");
+                return std::ptr::null_mut();
+            }
+        };
+        super::fix_wayland_titlebar_input(&window);
+        let raw = Box::into_raw(Box::new(JuxWindow { window, own_proxy: Some(proxy) }));
+        crate::app::register_window((*raw).window.id(), raw as *mut c_void);
+        super::report_content_size(&(*raw).window, raw as u64);
+        raw as *mut c_void
+    }
+
+    pub(super) unsafe fn create(app: *mut c_void, out: *mut *mut c_void) -> JuxResult {
+        ffi_try!({
+            if out.is_null() {
+                return Err("null output pointer".to_string());
+            }
+
+            // Already on the GTK thread: build directly (posting and waiting
+            // would deadlock the loop we are running on).
+            if gtk::is_initialized_main_thread() {
+                let target = TARGET.with(|t| t.get());
+                let ptr = if !target.is_null() {
+                    build(&*target)
+                } else if let Some(el) = (!app.is_null())
+                    .then(|| (*(app as *mut JuxApp)).event_loop.as_ref())
+                    .flatten()
+                {
+                    // Loop not running yet — the EventLoop derefs to its target.
+                    build(el)
+                } else {
+                    return Err("event loop not available".to_string());
+                };
+                if ptr.is_null() {
+                    return Err("window creation failed".to_string());
+                }
+                *out = ptr;
+                return Ok(());
+            }
+
+            let proxy = crate::app::PROXY.lock().unwrap().as_ref().map(|p| p.0.clone())
+                .ok_or_else(|| "event loop not running".to_string())?;
+            let result = Arc::new((std::sync::Mutex::new(None::<SendPtr>), Condvar::new()));
+            proxy
+                .send_event(UserEvent::CreateWindow { result: Arc::clone(&result) })
+                .map_err(|_| "event loop closed".to_string())?;
+
+            let (lock, cvar) = &*result;
+            let mut created = lock.lock().unwrap();
+            let timeout = std::time::Duration::from_secs(10);
+            while created.is_none() {
+                let (guard, wait_result) = cvar.wait_timeout(created, timeout).unwrap();
+                created = guard;
+                if wait_result.timed_out() {
+                    return Err("window creation timed out after 10s".to_string());
+                }
+            }
+            let ptr = created.as_ref().unwrap().0;
+            if ptr.is_null() {
+                return Err("window creation failed".to_string());
+            }
+            *out = ptr;
+            Ok(())
+        })
+    }
+}
+
+/// Unregister and free a secondary window and its webview.
+/// Must run on the thread that owns the window's event loop.
+///
+/// # Safety
+/// `win_ptr` must be a pointer from `jux_window_create_on_thread` (or null).
+pub(crate) unsafe fn destroy_secondary_window(win_ptr: *mut c_void) {
+    if win_ptr.is_null() {
+        return;
+    }
+    // Guard: check the window is still registered before dereferencing.
+    // If a second CloseWindow arrives after the first already freed the
+    // memory, skip it — the window pointer is dangling.
+    if !crate::app::is_window_alive(win_ptr) {
+        return;
+    }
+    let win_ref = &*(win_ptr as *const JuxWindow);
+    let wid = win_ref.window.id();
+
+    // 1. Grab the webview pointer while it's still registered.
+    let wv_ptr = crate::app::get_webview(&wid);
+
+    // 2. UNREGISTER FIRST — removes pointers from all maps so
+    //    no other thread can discover or use them after this point.
+    crate::app::unregister_webview(&wid);
+    crate::app::unregister_window(&wid);
+    crate::app::remove_tracked_state(&wid);
+
+    // 3. Clear pending IPC requests for this webview.
+    if let Some(wv) = wv_ptr {
+        crate::ipc::clear_pending_for_webview(wv);
+    }
+
+    // 4. NOW safe to free — no thread can obtain these pointers.
+    //    Free webview BEFORE window (wry::WebView references tao::Window).
+    if let Some(wv) = wv_ptr {
+        drop(Box::from_raw(wv as *mut crate::webview::JuxWebView));
+    }
+    jux_window_destroy(win_ptr);
 }
 
 /// Create a new window on a dedicated OS thread with its own event loop.
@@ -95,6 +246,14 @@ pub unsafe extern "C" fn jux_window_create_on_thread(
     _app: *mut c_void,
     out: *mut *mut c_void,
 ) -> JuxResult {
+    // GTK is single-threaded: every window must live on the thread that
+    // initialized it, so secondary windows join the primary event loop.
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+    {
+        gtk_secondary::create(_app, out)
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))]
     ffi_try!({
         // Shared state for signaling window creation to the calling thread
         let pair = Arc::new((
@@ -205,9 +364,8 @@ pub unsafe extern "C" fn jux_window_create_on_thread(
                                     let scale = if !win_ptr.is_null() {
                                         (&*(win_ptr as *const JuxWindow)).window.scale_factor()
                                     } else { 1.0 };
-                                    let lw = size.width as f64 / scale;
-                                    let lh = size.height as f64 / scale;
-                                    crate::app::fire_event(win_id, 10, Some(&format!("{},{}", lw, lh)));
+                                    let size: LogicalSize<f64> = size.to_logical(scale);
+                                    crate::app::fire_event(win_id, 10, Some(&format!("{},{}", size.width, size.height)));
                                 }
                                 TaoWindowEvent::Focused(f) => {
                                     crate::app::fire_event(win_id, 11, Some(if f { "true" } else { "false" }));
@@ -244,40 +402,7 @@ pub unsafe extern "C" fn jux_window_create_on_thread(
                             }
                         }
                         Event::UserEvent(UserEvent::CloseWindow(win_ptr)) => {
-                            if !win_ptr.is_null() {
-                                // Guard: check the window is still registered before
-                                // dereferencing. If a second CloseWindow arrives after
-                                // the first already freed the memory, skip it — the
-                                // window pointer is dangling.
-                                let win_ref = &*(win_ptr as *const JuxWindow);
-                                let wid = win_ref.window.id();
-                                let still_registered = crate::app::get_window(&wid).is_some();
-
-                                if still_registered {
-                                    // 1. Grab the webview pointer while it's still registered.
-                                    let wv_ptr = crate::app::get_webview(&wid);
-
-                                    // 2. UNREGISTER FIRST — removes pointers from all maps so
-                                    //    no other thread can discover or use them after this point.
-                                    crate::app::unregister_webview(&wid);
-                                    crate::app::unregister_window(&wid);
-                                    crate::app::remove_tracked_state(&wid);
-
-                                    // 3. Clear pending IPC requests for this webview.
-                                    if let Some(wv) = wv_ptr {
-                                        crate::ipc::clear_pending_for_webview(wv);
-                                    }
-
-                                    // 4. NOW safe to free — no thread can obtain these pointers.
-                                    //    Free webview BEFORE window (wry::WebView references tao::Window).
-                                    if let Some(wv) = wv_ptr {
-                                        drop(Box::from_raw(
-                                            wv as *mut crate::webview::JuxWebView,
-                                        ));
-                                    }
-                                    drop(Box::from_raw(win_ptr as *mut JuxWindow));
-                                }
-                            }
+                            destroy_secondary_window(win_ptr);
                             *control_flow = ControlFlow::Exit;
                         }
                         Event::UserEvent(UserEvent::CreateWebView {
@@ -333,7 +458,10 @@ pub unsafe extern "C" fn jux_window_create_on_thread(
 #[no_mangle]
 pub unsafe extern "C" fn jux_window_destroy(ptr: *mut c_void) {
     if !ptr.is_null() {
-        drop(Box::from_raw(ptr as *mut JuxWindow));
+        let win = Box::from_raw(ptr as *mut JuxWindow);
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+        crate::chrome::gtk_chrome::remove(win.window.id());
+        drop(win);
     }
 }
 
@@ -350,6 +478,8 @@ pub unsafe extern "C" fn jux_window_set_title(
         let win = &*(win as *const JuxWindow);
         let title = CStr::from_ptr(title).to_str().map_err(|e| format!("{e}"))?;
         win.window.set_title(title);
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+        set_wayland_header_title(&win.window, title);
         Ok(())
     })
 }
@@ -397,7 +527,8 @@ pub unsafe extern "C" fn jux_window_get_inner_size(
             return Err("null argument".to_string());
         }
         let win = &*(win as *const JuxWindow);
-        let size = win.window.inner_size();
+        let size: PhysicalSize<u32> = content_size(&win.window, win.window.inner_size())
+            .to_physical(win.window.scale_factor());
         *w_out = size.width;
         *h_out = size.height;
         Ok(())
@@ -440,6 +571,129 @@ pub unsafe extern "C" fn jux_window_set_min_inner_size(
             .set_min_inner_size(Some(LogicalSize::new(width, height)));
         Ok(())
     })
+}
+
+/// Make the title-bar buttons of tao's Wayland header bar clickable.
+///
+/// On Wayland, tao (0.33) builds its own client-side title bar: a
+/// `GtkHeaderBar` wrapped in a `GtkEventBox` with `above_child = true`. That
+/// puts the event box's input window on top of the header bar's children, so
+/// the minimize / maximize / close buttons never receive clicks (dragging and
+/// double-click still work, because the header bar handles those via the
+/// event box's propagated events). The buttons only start working once a
+/// maximize re-stacks their input windows above it.
+///
+/// Turning `above_child` off lets the buttons receive their own events while
+/// presses elsewhere still propagate up to the header bar. tao 0.38 removed
+/// this custom header bar entirely; this can go once tao is upgraded.
+///
+/// Must run on the GTK thread, right after the window is built.
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+pub(crate) fn fix_wayland_titlebar_input(window: &Window) {
+    use gtk::prelude::*;
+    use tao::platform::unix::WindowExtUnix;
+    if let Some(event_box) = window
+        .gtk_window()
+        .titlebar()
+        .and_then(|t| t.downcast::<gtk::EventBox>().ok())
+    {
+        event_box.set_above_child(false);
+    }
+}
+
+/// The window's content size in logical pixels: the area the webview fills.
+///
+/// On GTK this is the window's own size, which leaves out client-side decorations. tao (0.33) reports the size
+/// of the whole GTK window allocation instead (in `inner_size()` and `WindowEvent::Resized`), which on Wayland,
+/// where GTK draws the decorations itself, also takes in the header bar and the drop shadow around the window:
+/// 52 px wider and 99 px taller than the content with the default theme. Passing that size back to
+/// `set_inner_size` would grow the window by the decorations each time.
+///
+/// Elsewhere tao's inner size is already the content size: `reported` (tao's physical size) is used as it is.
+/// Call on the event loop thread.
+pub(crate) fn content_size(window: &Window, reported: PhysicalSize<u32>) -> LogicalSize<f64> {
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+    {
+        use gtk::prelude::*;
+        use tao::platform::unix::WindowExtUnix;
+        if gtk::is_initialized_main_thread() {
+            let (w, h) = window.gtk_window().size();
+            if w > 0 && h > 0 {
+                return LogicalSize::new(w as f64, h as f64);
+            }
+        }
+    }
+    reported.to_logical(window.scale_factor())
+}
+
+/// Reports the window's content size to Java (event tag 10, Resized) each time GTK lays out the webview's box at
+/// a new size, in place of tao's `Resized`, whose size includes Wayland's client-side decorations (see
+/// [`content_size`]).
+///
+/// tao sends `Resized` from the window's configure event, and right after a maximize or restore GTK has not yet
+/// updated its decoration margins, so even the window's own size is briefly off by the shadow. The box's
+/// allocation is the size the page actually gets; the last one of each layout pass is reported.
+///
+/// Call on the GTK thread, once, right after the window is built and registered; `win_id` is the `JuxWindow`
+/// pointer Java knows the window by.
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+pub(crate) fn report_content_size(window: &Window, win_id: u64) {
+    use gtk::prelude::*;
+    use std::cell::Cell;
+    use tao::platform::unix::WindowExtUnix;
+    if let Some(vbox) = window.default_vbox() {
+        // The latest allocation, the last one reported, and whether a report is already waiting.
+        let state = std::rc::Rc::new((Cell::new((0, 0)), Cell::new((0, 0)), Cell::new(false)));
+        vbox.connect_size_allocate(move |_, allocation| {
+            let size = (allocation.width(), allocation.height());
+            // GTK gives a 1x1 placeholder allocation before the window is first shown.
+            if size.0 <= 1 || size.1 <= 1 {
+                return;
+            }
+            state.0.set(size);
+            if state.2.replace(true) {
+                return;
+            }
+            // Report once the layout pass is over: on a maximize or restore GTK allocates twice in one pass, first
+            // with the old decoration margins, and only the second size is right.
+            let state = state.clone();
+            gtk::glib::idle_add_local_once(move || {
+                state.2.set(false);
+                let size = state.0.get();
+                if state.1.replace(size) != size {
+                    unsafe { crate::app::fire_event(win_id, 10, Some(&format!("{},{}", size.0, size.1))) };
+                }
+            });
+        });
+    }
+}
+
+/// Show the title in tao's Wayland header bar.
+///
+/// On Wayland, tao (0.33) gives its `GtkHeaderBar` (inside a `GtkEventBox`, see
+/// [`fix_wayland_titlebar_input`]) an explicit title when the window is built,
+/// which is "tao window" since jux builds windows before their title is known.
+/// An explicit header bar title overrides the window's, so `set_title` alone
+/// never changes what the title bar shows. Setting the header bar's title too
+/// fixes that. Off Wayland there is no such header bar and this does nothing.
+///
+/// Only touches GTK on the GTK thread; window properties are set there.
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+fn set_wayland_header_title(window: &Window, title: &str) {
+    use gtk::prelude::*;
+    use tao::platform::unix::WindowExtUnix;
+    if !gtk::is_initialized_main_thread() {
+        return;
+    }
+    if let Some(header) = window
+        .gtk_window()
+        .titlebar()
+        .and_then(|t| t.downcast::<gtk::EventBox>().ok())
+        .and_then(|event_box| event_box.child())
+        .and_then(|child| child.downcast::<gtk::HeaderBar>().ok())
+    {
+        header.set_title(Some(title));
+    }
 }
 
 /// Set the window position in logical pixels.
@@ -690,14 +944,12 @@ pub unsafe extern "C" fn jux_window_release_focus(
         #[cfg(target_os = "linux")]
         {
             // On X11, lower the window in the stacking order to release
-            // focus. Wayland compositors do not allow client-side unfocus.
+            // focus. Wayland compositors do not allow client-side unfocus,
+            // so this is effectively a no-op there.
+            use gtk::prelude::WidgetExt;
             use tao::platform::unix::WindowExtUnix;
-            if let Some(xlib_window) = _win.window.xlib_window() {
-                if let Some(display) = _win.window.xlib_display() {
-                    x11_dl::xlib::Xlib::open()
-                        .ok()
-                        .map(|xlib| (xlib.XLowerWindow)(display as _, xlib_window));
-                }
+            if let Some(gdk_win) = _win.window.gtk_window().window() {
+                gdk_win.lower();
             }
         }
 

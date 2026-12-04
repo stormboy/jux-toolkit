@@ -114,6 +114,11 @@ pub enum UserEvent {
     },
     /// Wake the event loop to process pending work.
     Wake,
+    /// Create a secondary window on the primary (GTK) event loop.
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+    CreateWindow {
+        result: std::sync::Arc<(std::sync::Mutex<Option<SendPtr>>, std::sync::Condvar)>,
+    },
 }
 
 // Safety: the ctx pointers are managed by the caller.
@@ -315,7 +320,18 @@ pub(crate) unsafe fn resize_webview_to_window(window_id: &WindowId) {
 #[no_mangle]
 pub unsafe extern "C" fn jux_app_create(out: *mut *mut c_void) -> JuxResult {
     ffi_try!({
-        let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+        let event_loop = {
+            let mut builder = EventLoopBuilder::<UserEvent>::with_user_event();
+            // The `java` launcher runs main() on a secondary thread, not the
+            // process main thread. GTK only needs every call to come from the
+            // thread that initialized it, so allow any thread here.
+            #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+            {
+                use tao::platform::unix::EventLoopBuilderExtUnix;
+                builder.with_any_thread(true);
+            }
+            builder.build()
+        };
         let proxy = event_loop.create_proxy();
 
         // Store proxy globally so other threads can post work
@@ -622,6 +638,10 @@ pub unsafe extern "C" fn jux_run_loop(
     event_loop.run(move |event, _event_loop_target, control_flow| {
         *control_flow = ControlFlow::Wait;
 
+        // Let secondary-window creation reach the running loop's target.
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+        crate::window::gtk_secondary::set_target(_event_loop_target);
+
         match event {
             Event::WindowEvent {
                 event, window_id, ..
@@ -670,15 +690,22 @@ pub unsafe extern "C" fn jux_run_loop(
                             }
                         }
 
-                        let scale = if !win_ptr.is_null() {
-                            (&*(win_ptr as *const crate::window::JuxWindow))
-                                .window.scale_factor()
-                        } else {
-                            1.0
-                        };
-                        let lw = size.width as f64 / scale;
-                        let lh = size.height as f64 / scale;
-                        fire_event(win_id, 10, Some(&format!("{},{}", lw, lh)));
+                        // On GTK, report_content_size sends the size instead: tao's includes Wayland's
+                        // client-side decorations.
+                        #[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))]
+                        {
+                            let scale = if !win_ptr.is_null() {
+                                (&*(win_ptr as *const crate::window::JuxWindow))
+                                    .window.scale_factor()
+                            } else {
+                                1.0
+                            };
+                            let lw = size.width as f64 / scale;
+                            let lh = size.height as f64 / scale;
+                            fire_event(win_id, 10, Some(&format!("{},{}", lw, lh)));
+                        }
+                        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+                        let _ = size;
                     }
                     WindowEvent::Focused(f) => {
                         fire_event(win_id, 11, Some(if f { "true" } else { "false" }));
@@ -803,6 +830,10 @@ pub unsafe extern "C" fn jux_run_loop(
                     //     native memory, HWNDs, and COM objects safely.
 
                     // Phase 1: Tell secondary windows to clean up on their own thread.
+                    #[cfg_attr(
+                        any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"),
+                        allow(unused_mut)
+                    )]
                     let mut secondary_ids: Vec<tao::window::WindowId> = Vec::new();
                     {
                         let win_guard = WINDOWS.lock().unwrap();
@@ -810,11 +841,16 @@ pub unsafe extern "C" fn jux_run_loop(
                             for (&wid, &w_ptr) in map.0.iter() {
                                 if w_ptr.is_null() { continue; }
                                 let win = &*(w_ptr as *const crate::window::JuxWindow);
+                                // On GTK, secondary windows share this loop, so
+                                // there is no other thread to wait for.
+                                #[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))]
                                 if let Some(ref proxy) = win.own_proxy {
                                     let _ = proxy.send_event(
                                         UserEvent::CloseWindow(w_ptr));
                                     secondary_ids.push(wid);
                                 }
+                                #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+                                let _ = (wid, win);
                             }
                         }
                     }
@@ -863,11 +899,37 @@ pub unsafe extern "C" fn jux_run_loop(
                     // This prevents secondary windows or dialogs from accidentally
                     // terminating the application.
                     let win = &*(win_ptr as *const crate::window::JuxWindow);
-                    let wid = win.window.id();
-                    unregister_webview(&wid);
-                    unregister_window(&wid);
-                    remove_tracked_state(&wid);
+                    if win.own_proxy.is_some() {
+                        // Secondary window hosted on this loop (GTK platforms):
+                        // free it here, as its own loop would elsewhere.
+                        crate::window::destroy_secondary_window(win_ptr);
+                    } else {
+                        let wid = win.window.id();
+                        unregister_webview(&wid);
+                        unregister_window(&wid);
+                        remove_tracked_state(&wid);
+                    }
                 }
+            }
+
+            Event::UserEvent(UserEvent::CreateWebView {
+                win_ptr, devtools, ref asset_dir, ref initial_url, ref result
+            }) => {
+                let wv_ptr = crate::webview::create_webview_impl(
+                    win_ptr, devtools,
+                    asset_dir.as_deref(), initial_url.as_deref(),
+                );
+                let (lock, cvar) = &**result;
+                *lock.lock().unwrap() = Some(SendPtr(wv_ptr));
+                cvar.notify_one();
+            }
+
+            #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+            Event::UserEvent(UserEvent::CreateWindow { ref result }) => {
+                let ptr = crate::window::gtk_secondary::build(_event_loop_target);
+                let (lock, cvar) = &**result;
+                *lock.lock().unwrap() = Some(SendPtr(ptr));
+                cvar.notify_one();
             }
 
             Event::UserEvent(UserEvent::DragWindow(win_ptr)) => {
@@ -883,6 +945,8 @@ pub unsafe extern "C" fn jux_run_loop(
             Event::UserEvent(UserEvent::Wake) => {}
 
             Event::LoopDestroyed => {
+                #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+                crate::window::gtk_secondary::clear_target();
                 fire_event(0, 3, None);
             }
             _ => {}

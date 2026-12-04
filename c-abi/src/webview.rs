@@ -36,6 +36,32 @@ use wry::{WebContext, WebViewBuilder};
 use crate::window::JuxWindow;
 use crate::{ffi_try, JuxIpcCallbackFn, JuxResult};
 
+/// Build a webview that fills a tao window.
+///
+/// On Linux, WebKitGTK cannot attach via a raw window handle (unsupported on
+/// Wayland), so the webview is packed into tao's default GTK vbox instead,
+/// which also makes it track the window size automatically.
+fn build_for_window<'a>(
+    builder: WebViewBuilder<'a>,
+    window: &tao::window::Window,
+) -> wry::Result<wry::WebView> {
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+    {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        let vbox = window
+            .default_vbox()
+            .ok_or(wry::Error::UnsupportedWindowHandle)?;
+        let webview = builder.build_gtk(vbox)?;
+        crate::chrome::gtk_chrome::attach(&webview, window);
+        Ok(webview)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))]
+    {
+        builder.build(window)
+    }
+}
+
 /// Opaque webview handle wrapping a `wry::WebView`.
 pub struct JuxWebView {
     pub(crate) webview: wry::WebView,
@@ -280,7 +306,7 @@ pub(crate) unsafe fn create_webview_impl(
         builder = builder.with_url(url);
     }
 
-    let result = builder.build(&win.window);
+    let result = build_for_window(builder, &win.window);
 
     match result {
         Ok(webview) => {
@@ -490,8 +516,7 @@ pub unsafe extern "C" fn jux_webview_create_with_assets(
             }
         }
 
-        let webview = builder
-            .build(&win.window)
+        let webview = build_for_window(builder, &win.window)
             .map_err(|e| format!("Failed to create webview: {e}"))?;
 
         // Disable the WebView2 status bar by default on Windows — it shows a

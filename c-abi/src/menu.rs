@@ -256,12 +256,11 @@ pub unsafe extern "C" fn jux_context_menu_popup(
         #[cfg(target_os = "linux")]
         {
             use tao::platform::unix::WindowExtUnix;
-            if let Some(gtk_win) = win.window.gtk_window() {
-                jux_menu
-                    .menu
-                    .show_context_menu_for_gtk_window(&gtk_win, None)
-                    .map_err(|e| format!("popup menu error: {e}"))?;
-            }
+            use gtk::prelude::Cast;
+            let gtk_win = win.window.gtk_window();
+            jux_menu
+                .menu
+                .show_context_menu_for_gtk_window(gtk_win.upcast_ref::<gtk::Window>(), None);
         }
 
         #[cfg(target_os = "macos")]

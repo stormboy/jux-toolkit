@@ -301,6 +301,25 @@ struct JuxResult jux_window_install_custom_chrome(void *win,
  */
  struct JuxResult jux_window_request_focus(void *win);
 
+/**
+ * Install custom chrome: remove native decorations and register the
+ * Java hit-test callback for this window.
+ */
+
+struct JuxResult jux_window_install_custom_chrome(void *win,
+                                                  JuxHitTestCallback hit_test_callback,
+                                                  void *ctx);
+
+ void jux_chrome_create_overlay(void);
+
+ void jux_chrome_update_max_btn(int32_t _x, int32_t _y, int32_t _w, int32_t _h);
+
+ void jux_chrome_set_snap_cursor(int32_t _cursor_id);
+
+ void jux_set_hit_test_callback(JuxHitTestCallback callback, void *ctx);
+
+ struct JuxResult jux_window_request_focus(void *win);
+
  struct JuxResult jux_window_install_custom_chrome(void *_win, JuxHitTestCallback _cb, void *_ctx);
 
  void jux_chrome_create_overlay(void);
@@ -309,7 +328,9 @@ struct JuxResult jux_window_install_custom_chrome(void *win,
 
  void jux_set_hit_test_callback(JuxHitTestCallback _cb, void *_ctx);
 
- struct JuxResult jux_window_request_focus(void *_win);
+ void jux_chrome_set_snap_cursor(int32_t _cursor_id);
+
+ struct JuxResult jux_window_request_focus(void *win);
 
 /**
  * Open a native file-open dialog.
