@@ -397,6 +397,37 @@ char *jux_dialog_save_file(void *owner,
  struct JuxResult jux_event_unlisten(int64_t listener_id);
 
 /**
+ * Publish the latest frame of a stream, replacing any frame the page has not fetched yet. The stream need not be
+ * open, but until it is, a request with no frame waiting gets `404`.
+ *
+ * - `name`: the stream name, `[A-Za-z0-9_-]{1,64}`; the page fetches `jux://localhost/__jux/frames/<name>`.
+ * - `pixels`: the first pixel of the image.
+ * - `width`, `height`: the image size in pixels.
+ * - `stride`: bytes from one row to the next in `pixels` (at least `width * bytes per pixel`).
+ * - `format`: 0 = BGRA, 1 = RGBA, 2 = RGB.
+ *
+ * Safe to call from any thread. The pixels are copied before this returns.
+ */
+
+struct JuxResult jux_frames_publish(const char *name,
+                                    const uint8_t *pixels,
+                                    uint32_t width,
+                                    uint32_t height,
+                                    uint32_t stride,
+                                    uint8_t format);
+
+/**
+ * Marks a stream as existing without a frame yet, so the page gets `204` rather than `404` until the first frame.
+ */
+
+struct JuxResult jux_frames_open(const char *name);
+
+/**
+ * Forget a stream opened with `jux_frames_open`.
+ */
+ struct JuxResult jux_frames_close(const char *name);
+
+/**
  * Respond to an IPC command with a success JSON payload.
  * This evaluates `__jux_resolve(id, true, data)` in the originating webview.
  * The request_id must match a pending request from `__jux.invoke()`.

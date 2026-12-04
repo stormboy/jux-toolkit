@@ -270,6 +270,10 @@ pub(crate) unsafe fn create_webview_impl(
         let base = PathBuf::from(dir);
         builder = builder.with_custom_protocol("jux".to_string(), move |_id, request| {
             let path = request.uri().path();
+            // Raw video frames published from the host (frames.rs)
+            if let Some(response) = crate::frames::frame_response(path) {
+                return response;
+            }
             let path = if path == "/" { "/index.html" } else { path };
             let file_path = base.join(path.trim_start_matches('/'));
             let canonical = match file_path.canonicalize() {
@@ -478,6 +482,10 @@ pub unsafe extern "C" fn jux_webview_create_with_assets(
             builder =
                 builder.with_custom_protocol("jux".to_string(), move |_id, request| {
                     let path = request.uri().path();
+                    // Raw video frames published from the host (frames.rs)
+                    if let Some(response) = crate::frames::frame_response(path) {
+                        return response;
+                    }
                     let path = if path == "/" { "/index.html" } else { path };
                     let file_path = base.join(path.trim_start_matches('/'));
 

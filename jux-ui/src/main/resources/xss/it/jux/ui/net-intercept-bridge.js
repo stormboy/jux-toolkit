@@ -46,7 +46,9 @@
      * command used by this bridge.
      */
     function isIpcCall(url) {
-        return typeof url === 'string' && url.indexOf('__jux_net_intercept') !== -1;
+        // Also skips raw frame streams (FrameStream): a frame each display refresh must not wait on IPC.
+        return typeof url === 'string'
+            && (url.indexOf('__jux_net_intercept') !== -1 || url.indexOf('/__jux/frames/') !== -1);
     }
 
     // ── Wrap fetch() ────────────────────────────────────────────────

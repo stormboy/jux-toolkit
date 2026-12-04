@@ -19,6 +19,7 @@ pub mod asset;
 pub mod chrome;
 pub mod dialog;
 pub mod event;
+pub mod frames;
 pub mod ipc;
 pub mod menu;
 pub mod notification;
