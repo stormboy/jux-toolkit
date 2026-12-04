@@ -57,7 +57,7 @@ pub unsafe extern "C" fn jux_robot_capture_screen(
         let monitor = if monitor_index < 0 {
             monitors
                 .into_iter()
-                .find(|m| m.is_primary())
+                .find(|m| m.is_primary().unwrap_or(false))
                 .ok_or_else(|| "no primary monitor found".to_string())?
         } else {
             let idx = monitor_index as usize;
@@ -132,7 +132,7 @@ pub unsafe extern "C" fn jux_robot_capture_region(
             .map_err(|e| format!("screen capture failed: {e}"))?;
 
         // Convert logical region coordinates to physical pixels
-        let scale = monitor.scale_factor() as f64;
+        let scale = monitor.scale_factor().unwrap_or(1.0) as f64;
         let phys_x = ((local_x as f64) * scale) as i32;
         let phys_y = ((local_y as f64) * scale) as i32;
         let phys_w = ((w as f64) * scale) as i32;
@@ -220,7 +220,7 @@ pub unsafe extern "C" fn jux_robot_pixel_color(
             .map_err(|e| format!("pixel_color capture failed: {e}"))?;
 
         // Apply scale factor: screen coords are logical, capture is physical
-        let scale = monitor.scale_factor() as f64;
+        let scale = monitor.scale_factor().unwrap_or(1.0) as f64;
         let px = ((local_x as f64) * scale) as u32;
         let py = ((local_y as f64) * scale) as u32;
 
@@ -249,14 +249,17 @@ pub unsafe extern "C" fn jux_robot_pixel_color(
 /// and physical size (divided by scale) for hit testing.
 fn find_monitor_for_point(monitors: &[Monitor], x: i32, y: i32) -> Option<(&Monitor, i32, i32)> {
     for monitor in monitors {
-        let mx = monitor.x();
-        let my = monitor.y();
-        let scale = monitor.scale_factor() as f64;
+        let (Ok(mx), Ok(my), Ok(pw), Ok(ph)) =
+            (monitor.x(), monitor.y(), monitor.width(), monitor.height())
+        else {
+            continue;
+        };
+        let scale = monitor.scale_factor().unwrap_or(1.0) as f64;
         // Monitor dimensions from xcap are in physical pixels;
         // positions are in logical (virtual desktop) coordinates.
         // Logical width = physical width / scale
-        let mw = (monitor.width() as f64 / scale) as i32;
-        let mh = (monitor.height() as f64 / scale) as i32;
+        let mw = (pw as f64 / scale) as i32;
+        let mh = (ph as f64 / scale) as i32;
 
         if x >= mx && x < mx + mw && y >= my && y < my + mh {
             return Some((monitor, x - mx, y - my));
@@ -264,9 +267,9 @@ fn find_monitor_for_point(monitors: &[Monitor], x: i32, y: i32) -> Option<(&Moni
     }
     // Fallback: if no exact hit, try the primary monitor
     for monitor in monitors {
-        if monitor.is_primary() {
-            let mx = monitor.x();
-            let my = monitor.y();
+        if monitor.is_primary().unwrap_or(false) {
+            let mx = monitor.x().unwrap_or(0);
+            let my = monitor.y().unwrap_or(0);
             return Some((monitor, x - mx, y - my));
         }
     }
@@ -329,12 +332,13 @@ pub unsafe extern "C" fn jux_robot_screen_info(
 
         let monitor = &monitors[idx];
 
-        *out_x = monitor.x();
-        *out_y = monitor.y();
-        *out_w = monitor.width() as i32;
-        *out_h = monitor.height() as i32;
-        *out_scale = monitor.scale_factor() as f64;
-        *out_primary = if monitor.is_primary() { 1 } else { 0 };
+        let err = |e: xcap::XCapError| format!("failed to query monitor {idx}: {e}");
+        *out_x = monitor.x().map_err(err)?;
+        *out_y = monitor.y().map_err(err)?;
+        *out_w = monitor.width().map_err(err)? as i32;
+        *out_h = monitor.height().map_err(err)? as i32;
+        *out_scale = monitor.scale_factor().map_err(err)? as f64;
+        *out_primary = if monitor.is_primary().map_err(err)? { 1 } else { 0 };
 
         Ok(())
     })

@@ -12,8 +12,10 @@ crate-type = ["cdylib"]
 [dependencies]
 wry = { version = "0.49", features = ["devtools"] }
 tao = { version = "0.33", features = ["rwh_06"] }
-muda = "0.17"
-tray-icon = "0.21"
+# libxdo disabled: avoids a libxdo-dev system dependency on Linux (it only
+# drives predefined Cut/Copy/Paste items on X11 and is a no-op on Wayland).
+muda = { version = "0.17", default-features = false, features = ["gtk"] }
+tray-icon = { version = "0.21", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 log = "0.4"
@@ -21,8 +23,9 @@ env_logger = "0.11"
 dirs-next = "2.0"
 raw-window-handle = "0.6"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
-enigo = "0.3"
-xcap = "0.0.14"
+# x11rb backend: pure Rust, avoids a libxdo-dev system dependency on Linux.
+enigo = { version = "0.3", default-features = false, features = ["x11rb"] }
+xcap = "0.9"
 once_cell = "1"
 rfd = "0.15"
 notify-rust = "4"
@@ -56,6 +59,9 @@ core-graphics = "0.24"
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))'.dependencies]
 x11-dl = "2.21"
+libc = "0.2"
+# GTK 3 — must match the version tao/wry/muda are built against.
+gtk = "0.18"
 
 [build-dependencies]
 cbindgen = "0.27"
