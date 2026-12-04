@@ -101,7 +101,7 @@ java_main(void* arg) {
 #ifdef _WIN32
         return 1;
 #else
-        return NULL;
+        return (void*)1;
 #endif
     }
 
@@ -121,7 +121,7 @@ java_main(void* arg) {
 #ifdef _WIN32
         return 1;
 #else
-        return NULL;
+        return (void*)1;
 #endif
     }
 
@@ -133,7 +133,7 @@ java_main(void* arg) {
 #ifdef _WIN32
         return 1;
 #else
-        return NULL;
+        return (void*)1;
 #endif
     }
 
@@ -150,15 +150,17 @@ java_main(void* arg) {
     /* Invoke user's main() — this eventually calls Application.launch() */
     (*env)->CallStaticVoidMethod(env, cls, main_method, java_args);
 
+    int failed = 0;
     if ((*env)->ExceptionOccurred(env)) {
         (*env)->ExceptionDescribe(env);
+        failed = 1;
     }
 
     (*jvm)->DestroyJavaVM(jvm);
 #ifdef _WIN32
-    return 0;
+    return failed;
 #else
-    return NULL;
+    return failed ? (void*)1 : NULL;
 #endif
 }
 

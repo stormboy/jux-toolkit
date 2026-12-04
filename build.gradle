@@ -136,10 +136,17 @@ tasks.register('cmakeLauncher', Exec) {
     // Use custom cmake path if it was installed by setupCmake to a non-PATH location
     def cmakeExe = System.getProperty('cmake.path', 'cmake')
 
+    // Point FindJNI at the project's Java toolchain — otherwise it may pick
+    // an older system default JDK (e.g. /usr/lib/jvm/default-java on Linux).
+    def jdkHome = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }.get().metadata.installationPath.asFile.absolutePath
+    def cmakeArgs = ['-B', 'build', '-DCMAKE_BUILD_TYPE=Release', "-DJAVA_HOME=${jdkHome}"]
+
     if (platformOs == 'windows') {
-        commandLine 'cmd', '/c', cmakeExe, '-B', 'build', '-DCMAKE_BUILD_TYPE=Release'
+        commandLine(['cmd', '/c', cmakeExe] + cmakeArgs)
     } else {
-        commandLine cmakeExe, '-B', 'build', '-DCMAKE_BUILD_TYPE=Release'
+        commandLine([cmakeExe] + cmakeArgs)
     }
 
     onlyIf { !project.hasProperty('skipNative') && launcherDir.exists() }

@@ -3,10 +3,12 @@
 */.gradle/
 /build/
 */build/
+*/bin/
 
 # IDE
 /.idea/
 *.iml
+/.vscode/
 
 # Rust/Cargo
 /target/

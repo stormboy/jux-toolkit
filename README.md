@@ -729,7 +729,12 @@ jux-toolkit/
 - **Rust** (stable toolchain) — for building the native library
 - **CMake** — for building the native launcher
 - **Windows:** WebView2 runtime (ships with Windows 10/11)
-- **Linux:** `libwebkit2gtk-4.1-dev`
+- **Linux:** GTK 3 + WebKitGTK 4.1 development packages, plus AppIndicator for the system tray. On Debian/Ubuntu:
+  ```bash
+  sudo apt install build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev \
+      libsoup-3.0-dev libayatana-appindicator3-dev
+  ```
+  > Running from a **snap-packaged VS Code** terminal leaks snap variables (`GTK_PATH`, `GSETTINGS_SCHEMA_DIR`, `XDG_DATA_DIRS`, …) that crash GTK apps with a `GLib-GIO-ERROR … Settings schema` message. Run the app from a regular terminal, or use the `.deb` build of VS Code.
 - **macOS:** Xcode command-line tools
 
 ### Build Commands
