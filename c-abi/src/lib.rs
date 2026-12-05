@@ -26,6 +26,7 @@ pub mod notification;
 pub mod plugin;
 pub mod robot;
 pub mod strings;
+pub mod title_bar;
 pub mod tray;
 pub mod webview;
 pub mod window;

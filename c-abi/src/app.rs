@@ -334,6 +334,10 @@ pub unsafe extern "C" fn jux_app_create(out: *mut *mut c_void) -> JuxResult {
         };
         let proxy = event_loop.create_proxy();
 
+        // GTK has started (building the event loop starts it): keep the title bar text unscaled by GDK_DPI_SCALE.
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+        crate::title_bar::keep_title_unscaled();
+
         // Store proxy globally so other threads can post work
         *PROXY.lock().unwrap() = Some(ProxyWrapper(proxy.clone()));
 
